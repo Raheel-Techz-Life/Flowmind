@@ -1,0 +1,28 @@
+{
+  "manifest_version": 3,
+  "name": "Activity Tracker",
+  "version": "1.0.0",
+  "description": "Tracks keystrokes per second, scroll speed, mouse idle time, and tab switches",
+  "permissions": [
+    "tabs",
+    "activeTab"
+  ],
+  "host_permissions": [
+    "<all_urls>"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Activity Tracker"
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "all_frames": false
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  }
+  
+}
