@@ -101,20 +101,30 @@ class ActivityTracker {
     // Reset keystroke count for next period
     this.keystrokeCount = 0;
 
-    // Send data to background script
-    chrome.runtime.sendMessage({
-      type: 'ACTIVITY_UPDATE',
-      data: {
-        keystrokesPerSecond,
-        scrollSpeed,
-        mouseIdleTime,
-        tabSwitches,
-        timestamp: new Date().toISOString(),
-        isTabActive: this.isTabActive
+    // Send data to background script with error handling
+    try {
+      if (chrome.runtime && chrome.runtime.id) {
+        chrome.runtime.sendMessage({
+          type: 'ACTIVITY_UPDATE',
+          data: {
+            keystrokesPerSecond,
+            scrollSpeed,
+            mouseIdleTime,
+            tabSwitches,
+            timestamp: new Date().toISOString(),
+            isTabActive: this.isTabActive
+          }
+        }).catch(error => {
+          // Extension context invalidated, silently fail
+          if (error.message && error.message.includes('Extension context invalidated')) {
+            console.warn('Extension was reloaded. Please refresh the page.');
+          }
+        });
       }
-    }).catch(() => {
-      // Silently fail if background worker is not available
-    });
+    } catch (error) {
+      // Extension context no longer available
+      console.warn('Extension context unavailable:', error.message);
+    }
   }
 }
 
