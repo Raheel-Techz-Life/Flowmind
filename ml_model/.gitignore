@@ -1,0 +1,45 @@
+# ML Model Git Ignore
+
+# Trained model files
+*.pkl
+*.pickle
+*.joblib
+
+# Cache and compiled files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Virtual environments
+venv/
+env/
+ENV/
+
+# IDE and editor files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Data exploration files
+*.ipynb_checkpoints
+.ipynb
+
+# Temporary files
+*.tmp
+*.log
+
+# Testing
+.pytest_cache/
+.coverage
+htmlcov/
+
+# Distribution
+dist/
+build/
+*.egg-info/

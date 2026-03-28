@@ -5,6 +5,9 @@ from sqlalchemy.orm import Session
 from datetime import datetime
 import logging
 from contextlib import asynccontextmanager
+import joblib
+import pandas as pd
+import os
 
 from database import get_db, ActivityLog, engine, Base
 from schemas import ActivityData, ActivityResponse, AllDataResponse, HealthResponse
@@ -14,13 +17,29 @@ logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger(__name__)
 
 
+# Global model variable
+model = None
+
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     """Lifespan context manager for startup and shutdown events"""
     # Startup
+    global model
     logger.info("🚀 Flowmind Activity Tracker API started")
     logger.info("📊 Database: flowmind.db")
-    logger.info("📍 API endpoints: /track (POST), /data (GET), /health (GET)")
+    logger.info("📍 API endpoints: /track (POST), /predict (POST), /data (GET), /health (GET)")
+    
+    # Load ML model
+    model_path = os.path.join(os.path.dirname(__file__), '..', 'ml_model', 'model.pkl')
+    if os.path.exists(model_path):
+        try:
+            model = joblib.load(model_path)
+            logger.info(f"✅ ML model loaded from {model_path}")
+        except Exception as e:
+            logger.warning(f"⚠️ Failed to load ML model: {e}")
+    else:
+        logger.warning(f"⚠️ ML model not found at {model_path}")
+    
     yield
     # Shutdown
     logger.info("🛑 Flowmind Activity Tracker API stopped")
@@ -96,6 +115,67 @@ async def track_activity(data: ActivityData, db: Session = Depends(get_db)):
         db.rollback()
         logger.error(f"❌ Error logging activity: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error logging activity: {str(e)}")
+
+
+@app.post("/predict")
+async def predict_cognitive_load(data: ActivityData):
+    """
+    Predict cognitive load based on recent activity metrics
+    
+    ### Request Body:
+    - **keystrokes**: Number of keystrokes in the tracking period
+    - **scroll_speed**: Scrolling speed in pixels per second
+    - **mouse_idle_time**: Time since last mouse movement in seconds
+    - **tab_switches**: Total number of tab switches
+    - **tab_active**: Whether the tab is currently active (not used in prediction)
+    - **timestamp**: ISO timestamp when data was recorded (not used in prediction)
+    
+    ### Returns:
+    - **cognitive_load**: 0 = Normal activity, 1 = Cognitive overload detected
+    - **confidence**: Prediction confidence (0-1) if available
+    
+    ### Model Logic:
+    The model predicts overload based on behavioral patterns:
+    - Low keystrokes + High mouse idle time + Multiple tab switches = Likely overload
+    """
+    global model
+    
+    if model is None:
+        logger.error("❌ ML model not loaded")
+        raise HTTPException(status_code=503, detail="ML model not available")
+    
+    try:
+        # Prepare features for prediction (order matters - must match training)
+        features = pd.DataFrame({
+            'keystrokes': [data.keystrokes],
+            'scroll_speed': [data.scroll_speed],
+            'mouse_idle_time': [data.mouse_idle_time],
+            'tab_switches': [data.tab_switches],
+            'tab_active': [data.tab_active]
+        })
+        
+        # Make prediction
+        prediction = model.predict(features)[0]
+        
+        # Get prediction probabilities if available
+        confidence = None
+        if hasattr(model, 'predict_proba'):
+            probabilities = model.predict_proba(features)[0]
+            confidence = float(max(probabilities))
+        
+        # Log prediction
+        load_status = "🚨 OVERLOAD" if prediction == 1 else "✅ NORMAL"
+        logger.info(f"{load_status} - Keystrokes: {data.keystrokes}, Idle: {data.mouse_idle_time}s, Tab Switches: {data.tab_switches}")
+        
+        return {
+            "cognitive_load": int(prediction),
+            "confidence": confidence,
+            "interpretation": "User appears cognitively overloaded" if prediction == 1 else "User cognitive load is normal"
+        }
+    
+    except Exception as e:
+        logger.error(f"❌ Error making prediction: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error making prediction: {str(e)}")
 
 
 @app.get("/data", response_model=AllDataResponse)
