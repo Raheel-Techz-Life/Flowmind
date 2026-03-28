@@ -6,6 +6,7 @@ A FastAPI backend that receives behavioral data from the Flowmind Chrome extensi
 
 The backend provides REST API endpoints for:
 - **POST /track** - Receive activity tracking data from Chrome extension
+- **POST /predict** - Predict cognitive load using trained ML model
 - **GET /data** - Retrieve all stored activity records
 - **GET /data/summary** - Get statistics and summaries of activity data
 - **DELETE /data** - Clear all activity data
@@ -17,6 +18,7 @@ The backend provides REST API endpoints for:
 - ✅ SQLite database with SQLAlchemy ORM
 - ✅ Pydantic models for data validation
 - ✅ CORS middleware for Chrome extension communication
+- ✅ ML model integration for cognitive load prediction
 - ✅ Comprehensive logging
 - ✅ Pagination support on data retrieval
 - ✅ Summary statistics endpoint
@@ -102,7 +104,46 @@ Content-Type: application/json
 }
 ```
 
-### 3. Get All Activity Data
+### 3. Predict Cognitive Load
+```http
+POST /predict
+Content-Type: application/json
+
+{
+  "keystrokes": 45,
+  "scroll_speed": 150.25,
+  "mouse_idle_time": 2,
+  "tab_switches": 3,
+  "tab_active": true,
+  "timestamp": "2024-03-26T14:30:00.000Z"
+}
+```
+
+**Response:**
+```json
+{
+  "cognitive_load": 0,
+  "confidence": 0.954,
+  "interpretation": "User cognitive load is normal"
+}
+```
+
+**Response (Overloaded):**
+```json
+{
+  "cognitive_load": 1,
+  "confidence": 0.652,
+  "interpretation": "User appears cognitively overloaded"
+}
+```
+
+**Description:**
+- Uses trained Random Forest ML model to predict cognitive load
+- Returns 0 for normal activity, 1 for cognitive overload
+- Confidence score indicates prediction certainty
+- Model considers behavioral patterns including low keystrokes, high mouse idle time, and frequent tab switches
+
+### 4. Get All Activity Data
 ```http
 GET /data?skip=0&limit=100
 ```
