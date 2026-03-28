@@ -10,6 +10,7 @@ import time
 import logging
 from datetime import datetime
 import sys
+from email_agent import fetch_unread_emails
 
 # Configure logging with encoding support
 logging.basicConfig(
@@ -24,6 +25,9 @@ logger = logging.getLogger(__name__)
 # Configuration
 API_BASE_URL = "http://127.0.0.1:8000"
 PREDICTION_INTERVAL = 10  # seconds
+
+# State tracking for overload events
+previous_cognitive_load = 0
 
 
 def fetch_latest_data():
@@ -66,7 +70,16 @@ def trigger_interventions(overload_data):
     timestamp = datetime.now().isoformat()
     logger.warning(f"OVERLOAD DETECTED at {timestamp} - triggering agents")
     logger.warning(f"Behavioral Data: {overload_data}")
-    # TODO: Implement actual intervention triggers here
+    
+    # Triage emails
+    print("\nOVERLOAD DETECTED — triaging emails")
+    logger.info("Fetching important emails during overload...")
+    try:
+        fetch_unread_emails()
+    except Exception as e:
+        logger.error(f"Error fetching emails: {e}")
+    
+    # TODO: Implement other intervention triggers here
     # Examples:
     # - Send notification to user
     # - Pause non-essential notifications
@@ -76,6 +89,8 @@ def trigger_interventions(overload_data):
 
 def monitor_cognitive_load():
     """Main monitoring loop"""
+    global previous_cognitive_load
+    
     logger.info("Flowmind Orchestrator started")
     logger.info(f"Monitoring cognitive load every {PREDICTION_INTERVAL} seconds")
     logger.info(f"API: {API_BASE_URL}")
@@ -105,17 +120,30 @@ def monitor_cognitive_load():
             cognitive_load = prediction.get('cognitive_load', 0)
             confidence = prediction.get('confidence', 0)
             
-            if cognitive_load == 1:
-                # Overload detected
+            # Check if transitioning from normal to overload
+            if cognitive_load == 1 and previous_cognitive_load == 0:
+                # Only trigger interventions on transition to overload
                 timestamp = datetime.now().isoformat()
                 print(f"🚨 OVERLOAD DETECTED — triggering agents (confidence: {confidence:.2f})")
                 logger.warning(f"Overload detected at {timestamp} - Behavioral Data: {behavioral_data}")
                 trigger_interventions(behavioral_data)
+            elif cognitive_load == 1:
+                # Already in overload, just log (no repeated triggers)
+                print(f"⚠️ Still overloaded (confidence: {confidence:.2f})")
+                logger.debug(f"Continued overload state - Activity: Keystrokes={behavioral_data['keystrokes']}, "
+                            f"Idle={behavioral_data['mouse_idle_time']}s, Switches={behavioral_data['tab_switches']}")
             else:
                 # Normal load
-                print(f"✅ Normal load — no action needed (confidence: {confidence:.2f})")
+                if previous_cognitive_load == 1:
+                    print(f"✅ Load returned to normal (confidence: {confidence:.2f})")
+                    logger.info("Cognitive load returned to normal")
+                else:
+                    print(f"✅ Normal load — no action needed (confidence: {confidence:.2f})")
                 logger.info(f"Normal load detected - Activity: Keystrokes={behavioral_data['keystrokes']}, "
                            f"Idle={behavioral_data['mouse_idle_time']}s, Switches={behavioral_data['tab_switches']}")
+            
+            # Update state
+            previous_cognitive_load = cognitive_load
             
             # Wait before next check
             time.sleep(PREDICTION_INTERVAL)
