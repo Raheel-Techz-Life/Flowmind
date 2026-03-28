@@ -1,41 +1,23 @@
 #!/usr/bin/env python3
 """
 Flowmind Email Agent - Gmail Integration
-Fetches important unread emails from Gmail and filters them by importance or known senders.
-Integrates with Flowmind to help users manage email during high cognitive load.
+Fetches unread emails from Gmail and displays subject, sender, and snippet.
+Uses OAuth2 authentication with google-auth-oauthlib.
 """
 
 import os
-import pickle
-import logging
+import json
+import base64
 from google.auth.transport.requests import Request
-from google.oauth2.service_account import Credentials
+from google.oauth2.credentials import Credentials
 from google_auth_oauthlib.flow import InstalledAppFlow
-from google.oauth2.credentials import Credentials as UserCredentials
 from googleapiclient.discovery import build
 from googleapiclient.errors import HttpError
-import base64
-from email.mime.text import MIMEText
 
-# Configure logging
-logging.basicConfig(
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s',
-    handlers=[
-        logging.FileHandler('email_agent.log', encoding='utf-8')
-    ]
-)
-logger = logging.getLogger(__name__)
-
-# Gmail API configuration
+# Gmail API scope
 SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
 CREDENTIALS_FILE = 'credentials.json'
-TOKEN_FILE = 'token.pickle'
-
-# Known senders (add important email addresses here)
-KNOWN_SENDERS = {
-    # Example: 'boss@company.com', 'team@company.com'
-}
+TOKEN_FILE = 'token.json'
 
 
 def get_gmail_service():
@@ -44,8 +26,7 @@ def get_gmail_service():
     
     # Load existing token
     if os.path.exists(TOKEN_FILE):
-        with open(TOKEN_FILE, 'rb') as token:
-            creds = pickle.load(token)
+        creds = Credentials.from_authorized_user_file(TOKEN_FILE, SCOPES)
     
     # Refresh or create new credentials
     if creds and creds.expired and creds.refresh_token:
@@ -54,187 +35,134 @@ def get_gmail_service():
         if os.path.exists(CREDENTIALS_FILE):
             flow = InstalledAppFlow.from_client_secrets_file(
                 CREDENTIALS_FILE, SCOPES)
+            # run_local_server opens browser for OAuth2 consent
             creds = flow.run_local_server(port=0)
         else:
-            logger.error("credentials.json not found. Please authenticate with Gmail API.")
-            raise FileNotFoundError(
-                "credentials.json required. Visit https://console.cloud.google.com/apis/credentials "
-                "to create OAuth 2.0 credentials for a Desktop application."
-            )
+            print("\n" + "="*70)
+            print("ERROR: credentials.json not found!")
+            print("="*70)
+            print("\nTo use the Email Agent, you need Gmail API credentials:")
+            print("1. Go to: https://console.cloud.google.com/apis/credentials")
+            print("2. Create OAuth 2.0 credentials for a Desktop application")
+            print("3. Download the credentials JSON and save as 'credentials.json' in this folder")
+            print("4. Run this script again\n")
+            raise FileNotFoundError("credentials.json required")
     
-    # Save the credentials for the next run
-    with open(TOKEN_FILE, 'wb') as token:
-        pickle.dump(creds, token)
+    # Save the credentials for next run
+    with open(TOKEN_FILE, 'w') as token:
+        token.write(creds.to_json())
     
     return build('gmail', 'v1', credentials=creds)
 
 
-def parse_email_address(email_string):
-    """Extract email address from 'Name <email@domain.com>' format"""
-    if '<' in email_string and '>' in email_string:
-        return email_string.split('<')[1].split('>')[0]
-    return email_string
-
-
-def get_email_header(headers, name):
-    """Extract specific header from email headers"""
-    for header in headers:
-        if header['name'] == name:
-            return header['value']
-    return 'Unknown'
-
-
-def is_important_email(message, service):
-    """Check if email is marked as important (starred) or from known sender"""
+def get_email_snippet(message, service):
+    """Get the email snippet (preview text)"""
     try:
-        # Check if email is starred (has STARRED label)
-        labels = message.get('labelIds', [])
-        is_starred = 'STARRED' in labels
+        # Try to get snippet from message list response
+        if 'snippet' in message:
+            return message['snippet']
         
-        # Get email headers
-        headers = message['payload'].get('headers', [])
-        sender = get_email_header(headers, 'From')
-        sender_email = parse_email_address(sender)
-        
-        # Check if from known sender
-        is_known = sender_email.lower() in {s.lower() for s in KNOWN_SENDERS}
-        
-        return is_starred or is_known, sender, sender_email
+        # Otherwise get from full message
+        msg_id = message['id']
+        msg = service.users().messages().get(userId='me', id=msg_id, format='full').execute()
+        return msg.get('snippet', 'No preview available')
     except Exception as e:
-        logger.error(f"Error checking email importance: {e}")
-        return False, "Unknown", "unknown@example.com"
+        return f'Error getting snippet: {str(e)}'
 
 
-def fetch_important_emails(max_results=10):
-    """Fetch recent unread emails and filter for important ones"""
+def get_email_headers(message, service):
+    """Get sender and subject from message"""
+    try:
+        msg_id = message['id']
+        msg = service.users().messages().get(
+            userId='me',
+            id=msg_id,
+            format='metadata',
+            metadataHeaders=['Subject', 'From']
+        ).execute()
+        
+        headers = msg['payload'].get('headers', [])
+        subject = 'No Subject'
+        sender = 'Unknown'
+        
+        for header in headers:
+            if header['name'] == 'Subject':
+                subject = header['value']
+            elif header['name'] == 'From':
+                sender = header['value']
+        
+        return subject, sender
+    except Exception as e:
+        return f'Error: {str(e)}', 'Unknown'
+
+
+def fetch_unread_emails():
+    """Fetch 10 most recent unread emails"""
     try:
         service = get_gmail_service()
-        logger.info("Connected to Gmail API")
+        print("\nConnected to Gmail API\n")
         
         # Query for unread emails
-        query = 'is:unread'
         results = service.users().messages().list(
             userId='me',
-            q=query,
-            maxResults=max_results,
-            fields='messages(id, labelIds, payload(headers))'
+            q='is:unread',
+            maxResults=10
         ).execute()
         
         messages = results.get('messages', [])
-        logger.info(f"Found {len(messages)} unread emails")
         
         if not messages:
-            logger.info("No unread emails found")
-            return []
+            print("No unread emails found.\n")
+            return
         
-        important_emails = []
+        print(f"Found {len(messages)} unread email(s):\n")
+        print("="*70)
         
-        for message in messages:
+        for i, message in enumerate(messages, 1):
             msg_id = message['id']
             
-            # Get full message to check headers
+            # Get full message for headers and snippet
             msg = service.users().messages().get(
                 userId='me',
                 id=msg_id,
                 format='full'
             ).execute()
             
-            is_important, sender, sender_email = is_important_email(msg, service)
+            # Extract headers
+            headers = msg['payload'].get('headers', [])
+            subject = 'No Subject'
+            sender = 'Unknown'
             
-            if is_important:
-                headers = msg['payload'].get('headers', [])
-                subject = get_email_header(headers, 'Subject')
-                
-                email_info = {
-                    'id': msg_id,
-                    'subject': subject,
-                    'sender': sender,
-                    'sender_email': sender_email,
-                    'starred': 'STARRED' in msg.get('labelIds', []),
-                    'from_known': sender_email.lower() in {s.lower() for s in KNOWN_SENDERS}
-                }
-                
-                important_emails.append(email_info)
+            for header in headers:
+                if header['name'] == 'Subject':
+                    subject = header['value']
+                elif header['name'] == 'From':
+                    sender = header['value']
+            
+            # Get snippet
+            snippet = msg.get('snippet', 'No preview available')
+            
+            # Print email info
+            print(f"\n{i}. Subject: {subject}")
+            print(f"   From: {sender}")
+            print(f"   Preview: {snippet}\n")
         
-        logger.info(f"Found {len(important_emails)} important/starred emails")
-        return important_emails
+        print("="*70 + "\n")
     
     except HttpError as error:
-        logger.error(f"Gmail API error: {error}")
-        return []
+        print(f"Gmail API error: {error}")
     except FileNotFoundError as e:
-        logger.error(f"Authentication error: {e}")
-        return []
+        print(f"Setup required: {e}")
     except Exception as e:
-        logger.error(f"Unexpected error: {e}")
-        return []
-
-
-def print_important_emails():
-    """Fetch and display important emails"""
-    print("\n" + "="*70)
-    print("Flowmind Email Agent - Important Emails")
-    print("="*70 + "\n")
-    
-    important_emails = fetch_important_emails(max_results=10)
-    
-    if not important_emails:
-        print("No important or starred emails found.")
-        print("\nTo mark emails as important:")
-        print("  - Star emails in Gmail")
-        print("  - Add sender emails to KNOWN_SENDERS in email_agent.py")
-        return
-    
-    print(f"Found {len(important_emails)} important email(s):\n")
-    
-    for i, email in enumerate(important_emails, 1):
-        status = []
-        if email['starred']:
-            status.append("STARRED")
-        if email['from_known']:
-            status.append("KNOWN SENDER")
-        
-        print(f"{i}. Subject: {email['subject']}")
-        print(f"   From: {email['sender']}")
-        print(f"   Email: {email['sender_email']}")
-        if status:
-            print(f"   Status: {', '.join(status)}")
-        print()
-    
-    logger.info(f"Displayed {len(important_emails)} important emails")
-
-
-def setup_gmail_api():
-    """Interactive setup for Gmail API credentials"""
-    print("\n" + "="*70)
-    print("Flowmind Email Agent - Gmail API Setup")
-    print("="*70 + "\n")
-    
-    print("To use the Email Agent, you need to set up Gmail API credentials:\n")
-    print("1. Go to: https://console.cloud.google.com/apis/credentials")
-    print("2. Create OAuth 2.0 credentials for a Desktop application")
-    print("3. Download the credentials and save as 'credentials.json' in this folder")
-    print("4. Run this script again to authenticate\n")
-    
-    print("The first run will open a browser to authorize access to your Gmail.")
-    print("Your credentials will be stored securely in token.pickle\n")
-
-
-def add_known_sender(email_address):
-    """Add a sender to the known senders list"""
-    KNOWN_SENDERS.add(email_address.lower())
-    logger.info(f"Added {email_address} to known senders")
-    return f"Added {email_address} as a known sender"
+        print(f"Error: {e}")
 
 
 if __name__ == "__main__":
     import sys
     
-    if len(sys.argv) > 1 and sys.argv[1] == 'setup':
-        setup_gmail_api()
-    else:
-        try:
-            print_important_emails()
-        except KeyboardInterrupt:
-            print("\n\nEmail Agent stopped by user.")
-            logger.info("Email Agent stopped by user")
+    print("\n" + "="*70)
+    print("Flowmind Email Agent - Gmail Unread Emails")
+    print("="*70)
+    
+    fetched_emails = fetch_unread_emails()
+
