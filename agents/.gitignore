@@ -1,5 +1,10 @@
 # Logs
 orchestrator.log
+email_agent.log
+
+# Gmail credentials (DO NOT COMMIT)
+credentials.json
+token.pickle
 
 # Python
 __pycache__/
