@@ -11,6 +11,7 @@ import logging
 from datetime import datetime
 import sys
 from email_agent import fetch_unread_emails
+from slack_agent import summarize_and_send_slack_messages
 
 # Configure logging with encoding support
 logging.basicConfig(
@@ -71,13 +72,14 @@ def trigger_interventions(overload_data):
     logger.warning(f"OVERLOAD DETECTED at {timestamp} - triggering agents")
     logger.warning(f"Behavioral Data: {overload_data}")
     
-    # Triage emails
-    print("\nOVERLOAD DETECTED — triaging emails")
-    logger.info("Fetching important emails during overload...")
+    # Triage emails and summarize Slack
+    print("\nOVERLOAD DETECTED — triaging emails and summarizing Slack")
+    logger.info("Fetching important emails and Slack messages during overload...")
     try:
         fetch_unread_emails()
+        summarize_and_send_slack_messages()
     except Exception as e:
-        logger.error(f"Error fetching emails: {e}")
+        logger.error(f"Error during intervention: {e}")
     
     # TODO: Implement other intervention triggers here
     # Examples:
