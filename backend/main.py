@@ -128,7 +128,7 @@ async def predict_cognitive_load(data: ActivityData):
     - **mouse_idle_time**: Time since last mouse movement in seconds
     - **tab_switches**: Total number of tab switches
     - **tab_active**: Whether the tab is currently active (not used in prediction)
-    - **timestamp**: ISO timestamp when data was recorded (not used in prediction)
+    - **timestamp**: (Optional) ISO timestamp when data was recorded (not used in prediction)
     
     ### Returns:
     - **cognitive_load**: 0 = Normal activity, 1 = Cognitive overload detected

@@ -11,7 +11,7 @@ class ActivityData(BaseModel):
     mouse_idle_time: int
     tab_switches: int
     tab_active: bool
-    timestamp: str
+    timestamp: Optional[str] = None
 
 
 class ActivityResponse(BaseModel):
