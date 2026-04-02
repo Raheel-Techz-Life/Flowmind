@@ -26,6 +26,8 @@ logger = logging.getLogger(__name__)
 # Configuration
 API_BASE_URL = "http://127.0.0.1:8001"
 PREDICTION_INTERVAL = 10  # seconds
+ALERT_COOLDOWN = 300  # Set to 5 minutes (300s) for testing; move to 900 later
+last_alert_time = 0   # Initialize global timestamp
 
 # State tracking for overload events
 previous_cognitive_load = 0
@@ -121,19 +123,24 @@ def monitor_cognitive_load():
             # Process result
             cognitive_load = prediction.get('cognitive_load', 0)
             confidence = prediction.get('confidence', 0)
-            
-            # Check if transitioning from normal to overload
-            if cognitive_load == 1 and previous_cognitive_load == 0:
-                # Only trigger interventions on transition to overload
-                timestamp = datetime.now().isoformat()
-                print(f"🚨 OVERLOAD DETECTED — triggering agents (confidence: {confidence:.2f})")
-                logger.warning(f"Overload detected at {timestamp} - Behavioral Data: {behavioral_data}")
-                trigger_interventions(behavioral_data)
-            elif cognitive_load == 1:
-                # Already in overload, just log (no repeated triggers)
-                print(f"⚠️ Still overloaded (confidence: {confidence:.2f})")
-                logger.debug(f"Continued overload state - Activity: Keystrokes={behavioral_data['keystrokes']}, "
-                            f"Idle={behavioral_data['mouse_idle_time']}s, Switches={behavioral_data['tab_switches']}")
+            current_time = time.time()
+
+            # Check if transitioning to overload AND cooldown has passed
+            if cognitive_load == 1:
+                time_since_last = current_time - last_alert_time
+                
+                # Check if it's a NEW overload AND cooldown has passed
+                if previous_cognitive_load == 0 and time_since_last > ALERT_COOLDOWN:
+                    print(f"🚨 OVERLOAD DETECTED — triggering agents (confidence: {confidence:.2f})")
+                    trigger_interventions(behavioral_data)
+                    last_alert_time = current_time  # Update the last alert timestamp
+                
+                elif previous_cognitive_load == 0 and time_since_last <= ALERT_COOLDOWN:
+                    mins_left = round((ALERT_COOLDOWN - time_since_last) / 60, 1)
+                    print(f"⚠️ Overload detected, but in cooldown ({mins_left}m left)")
+                
+                else:
+                    print(f"⚠️ Still overloaded (confidence: {confidence:.2f})")
             else:
                 # Normal load
                 if previous_cognitive_load == 1:
