@@ -26,9 +26,6 @@ class ActivityLog(Base):
     timestamp = Column(String, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
-    class Config:
-        from_attributes = True
-
 
 # Create tables
 Base.metadata.create_all(bind=engine)

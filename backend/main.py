@@ -66,6 +66,26 @@ app.add_middleware(
 Base.metadata.create_all(bind=engine)
 
 
+@app.get("/")
+async def root():
+    """Root endpoint - returns API information"""
+    return {
+        "name": "Flowmind Activity Tracker API",
+        "version": "1.0.0",
+        "description": "Real-time cognitive load monitoring from browser activity",
+        "status": "running",
+        "endpoints": {
+            "health": "GET /health - Health check",
+            "track": "POST /track - Log activity data",
+            "predict": "POST /predict - Get cognitive load prediction",
+            "data": "GET /data - Retrieve stored activity data",
+            "data_summary": "GET /data/summary - Get summary statistics",
+            "docs": "GET /docs - Interactive API documentation (Swagger UI)",
+            "openapi": "GET /openapi.json - OpenAPI schema"
+        }
+    }
+
+
 @app.get("/health", response_model=HealthResponse)
 async def health_check():
     """Health check endpoint"""

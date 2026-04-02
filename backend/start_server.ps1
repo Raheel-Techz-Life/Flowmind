@@ -25,7 +25,7 @@ $missingPackages = @()
 
 foreach ($package in $requiredPackages) {
     try {
-        python -c "import $package" 2>&1 | Out-Null
+        python -c "import $package`n" 2>&1 | Out-Null
         Write-Host "✅ $package is installed" -ForegroundColor Green
     } catch {
         Write-Host "❌ $package is NOT installed" -ForegroundColor Red

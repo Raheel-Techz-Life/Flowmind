@@ -1,5 +1,5 @@
 # Pydantic models for request/response validation
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 from typing import Optional
 from datetime import datetime
 
@@ -16,6 +16,8 @@ class ActivityData(BaseModel):
 
 class ActivityResponse(BaseModel):
     """Response model for activity data"""
+    model_config = ConfigDict(from_attributes=True)
+    
     id: int
     keystrokes: int
     scroll_speed: float
@@ -24,9 +26,6 @@ class ActivityResponse(BaseModel):
     tab_active: bool
     timestamp: str
     created_at: datetime
-
-    class Config:
-        from_attributes = True
 
 
 class AllDataResponse(BaseModel):
