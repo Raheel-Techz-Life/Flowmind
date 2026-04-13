@@ -1,18 +1,19 @@
-FlowMind 🧠
+**FlowMind 🧠**
+
 Adaptive Workflow Automation via Multi-Agent Cognitive-Aware System
 IEEE CS Bangalore Chapter Internship 2026
 
 FlowMind is an autonomous orchestration system that monitors real-time behavioral signals to predict cognitive overload. When overload is detected, a multi-agent system automatically triages digital noise to protect your focus.
 
-👥 Team: The Neural Knights
+
 Raheel Hosmani (Lead)
 
 Mrunali Patil | Chandrika Jadhav | Faizan Kankudti
 
 College: KLE Institute of Technology, Hubballi
 
-🚀 Getting Started (Quick Start)
-1. Environment Preparation
+**🚀 Getting Started (Quick Start)
+1. Environment Preparation**
 Bash
 # Clone the repo
 git clone https://github.com/Raheel-Techz-Life/Flowmind.git
@@ -23,7 +24,7 @@ cd flowmind
 .venv\Scripts\activate
 # Linux/Mac:
 source .venv/bin/activate
-2. Launching the System
+**2. Launching the System**
 You must run the following in two separate terminals with .venv active:
 
 Terminal 1: FastAPI Backend
@@ -34,7 +35,7 @@ Terminal 2: AI Orchestrator
 Bash
 cd agents
 python orchestrator.py
-3. Loading the Extension
+**3. Loading the Extension**
 Open Chrome and go to chrome://extensions/.
 
 Toggle Developer Mode to ON.
