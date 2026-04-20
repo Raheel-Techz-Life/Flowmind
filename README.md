@@ -78,3 +78,19 @@ HITL Checkpoint UI: Adding a "Yes/No" popup before agents fire.
 Diverse Data Retrain: Collecting 10-15 user samples to fix overfitting.
 
 NASA-TLX Study: Formal controlled user testing for the IEEE paper.
+
+
+
+_**start backend using **_
+
+    cd C:\Users\ADMIN\OneDrive\Desktop\flowmind
+    .venv\Scripts\activate
+    cd backend
+    python -m uvicorn main:app --port 8001
+_**
+start orchestrar using**_
+
+    cd C:\Users\ADMIN\OneDrive\Desktop\flowmind
+    .venv\Scripts\activate
+    cd agents
+    python orchestrator.py
