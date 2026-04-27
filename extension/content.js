@@ -23,6 +23,9 @@ class ActivityTracker {
 
     // Track mouse movement
     document.addEventListener('mousemove', (e) => this.handleMouseMove(e), true);
+    
+    // Periodic mouse position check (fallback for when mousemove events don't fire)
+    setInterval(() => this.checkMouseActivity(), 1000);
 
     // Track tab visibility
     document.addEventListener('visibilitychange', (e) => this.handleVisibilityChange(e), true);
@@ -33,6 +36,17 @@ class ActivityTracker {
     setInterval(() => this.logStats(), 5000);
 
     console.log('%c[Activity Tracker] Extension initialized', 'color: #4CAF50; font-weight: bold;');
+  }
+  
+  checkMouseActivity() {
+    // Update idle time periodically even if mousemove events aren't firing
+    // This ensures idle time is calculated fresh each period
+    const now = Date.now();
+    const idleSeconds = Math.floor((now - this.lastMouseMoveTime) / 1000);
+    // If idle for more than 5 minutes, reset to prevent unrealistic values
+    if (idleSeconds > 300) {
+      this.lastMouseMoveTime = now - 300000; // Cap at 5 minutes (300000 ms)
+    }
   }
 
   handleKeydown(event) {
@@ -78,7 +92,9 @@ class ActivityTracker {
   }
 
   calculateIdleTime() {
-    return Math.floor((Date.now() - this.lastMouseMoveTime) / 1000); // In seconds
+    const idleSeconds = Math.floor((Date.now() - this.lastMouseMoveTime) / 1000); // In seconds
+    // Cap idle time at 5 minutes to prevent unrealistic values when browser is unfocused
+    return Math.min(idleSeconds, 300);
   }
 
   logStats() {

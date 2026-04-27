@@ -7,6 +7,7 @@ import './hitl.js';
 const API_URL = 'http://127.0.0.1:8000/track'; // Backend API endpoint
 
 let activityData = {};
+let lastActiveTabId = null;
 
 // Listen for activity updates from content scripts
 chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
@@ -27,15 +28,21 @@ chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
     // Log to background console
     console.log(`[Activity Tracker] Tab ${tabId} updated:`, activityData[tabId]);
     
-    // Send data to FastAPI backend (background scripts can access localhost)
-    sendToBackend({
-      keystrokes: request.data.keystrokesPerSecond || 0,
-      scroll_speed: parseFloat(request.data.scrollSpeed) || 0.0,
-      mouse_idle_time: request.data.mouseIdleTime || 0,
-      tab_switches: request.data.tabSwitches || 0,
-      tab_active: request.data.isTabActive || true,
-      timestamp: request.data.timestamp
-    });
+    // Track the active tab
+    lastActiveTabId = tabId;
+    
+    // Send ONLY the currently active tab's data to backend
+    // This prevents duplicate/aggregated data from multiple tabs
+    if (request.data.isTabActive) {
+      sendToBackend({
+        keystrokes: request.data.keystrokesPerSecond || 0,
+        scroll_speed: parseFloat(request.data.scrollSpeed) || 0.0,
+        mouse_idle_time: request.data.mouseIdleTime || 0,
+        tab_switches: request.data.tabSwitches || 0,
+        tab_active: request.data.isTabActive || true,
+        timestamp: request.data.timestamp
+      });
+    }
     
     sendResponse({ status: 'received' });
   }
