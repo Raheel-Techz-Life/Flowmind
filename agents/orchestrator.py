@@ -25,7 +25,7 @@ logging.basicConfig(
 logger = logging.getLogger(__name__)
 
 # Configuration
-API_BASE_URL = "http://127.0.0.1:8001"
+API_BASE_URL = "http://127.0.0.1:8000"
 PREDICTION_INTERVAL = 10  # seconds
 ALERT_COOLDOWN = 300  # Set to 5 minutes (300s) for testing; move to 900 later
 last_alert_time = 0   # Initialize global timestamp
@@ -37,7 +37,7 @@ previous_cognitive_load = 0
 def fetch_latest_data():
     """Fetch the latest behavioral data from the backend"""
     try:
-        response = requests.get('http://127.0.0.1:8001/data?limit=1&skip=0&order=desc')
+        response = requests.get('http://127.0.0.1:8000/data?limit=1&skip=0&order=desc')
         if response.status_code == 200:
             data = response.json()
             if data.get('data') and len(data['data']) > 0:
@@ -137,7 +137,7 @@ def trigger_interventions(overload_data):
     
     # Set HITL state to PENDING in backend
     try:
-        requests.post('http://127.0.0.1:8001/hitl-response', json={
+        requests.post('http://127.0.0.1:8000/hitl-response', json={
             "type": "OVERLOAD_DETECTED",
             "timestamp": timestamp,
             "userResponse": "pending"
@@ -154,7 +154,7 @@ def trigger_interventions(overload_data):
     for _ in range(30):  # 30 x 2 seconds = 60 seconds
         time.sleep(2)
         try:
-            status_response = requests.get('http://127.0.0.1:8001/get-hitl-status')
+            status_response = requests.get('http://127.0.0.1:8000/get-hitl-status')
             status = status_response.json().get('state', 'IDLE')
             if status == 'HITL_APPROVED':
                 approved = True
