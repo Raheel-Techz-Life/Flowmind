@@ -103,28 +103,26 @@ class ActivityTracker {
 
     // Send data to background script with error handling
     try {
-      if (chrome.runtime && chrome.runtime.id) {
-        chrome.runtime.sendMessage({
-          type: 'ACTIVITY_UPDATE',
-          data: {
-            keystrokesPerSecond,
-            scrollSpeed,
-            mouseIdleTime,
-            tabSwitches,
-            timestamp: new Date().toISOString(),
-            isTabActive: this.isTabActive
-          }
-        }).catch(error => {
-          // Extension context invalidated, silently fail
-          if (error.message && error.message.includes('Extension context invalidated')) {
-            console.warn('Extension was reloaded. Please refresh the page.');
-          }
-        });
+  if (chrome.runtime && chrome.runtime.id) {
+    chrome.runtime.sendMessage({
+      type: 'ACTIVITY_UPDATE',
+      data: {
+        keystrokesPerSecond: keystrokesPerSecond,
+        scrollSpeed: scrollSpeed,
+        mouseIdleTime: mouseIdleTime,
+        tabSwitches: tabSwitches,
+        timestamp: new Date().toISOString(),
+        isTabActive: this.isTabActive
       }
-    } catch (error) {
-      // Extension context no longer available
-      console.warn('Extension context unavailable:', error.message);
-    }
+    }, (response) => {
+      if (chrome.runtime.lastError) {
+        console.warn('[Tracker] Message error:', chrome.runtime.lastError.message);
+      }
+    });
+  }
+} catch(e) {
+  console.warn('[Tracker] Send failed:', e);
+}
   }
 }
 

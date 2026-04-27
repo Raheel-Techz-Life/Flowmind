@@ -5,7 +5,9 @@
   "description": "Tracks keystrokes per second, scroll speed, mouse idle time, and tab switches",
   "permissions": [
     "tabs",
-    "activeTab"
+    "activeTab",
+    "notifications",
+    "storage"
   ],
   "host_permissions": [
     "<all_urls>"
@@ -22,7 +24,8 @@
     }
   ],
   "background": {
-    "service_worker": "background.js"
+    "service_worker": "background.js",
+    "type": "module"
   }
   
 }

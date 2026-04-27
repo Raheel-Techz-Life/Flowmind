@@ -1,6 +1,9 @@
 // Activity Tracker - Background Service Worker
 // Handles extension-level events and tab tracking
 
+// Import HITL handler for cognitive overload notifications
+import './hitl.js';
+
 const API_URL = 'http://127.0.0.1:8001/track'; // Backend API endpoint
 
 let activityData = {};

@@ -12,6 +12,7 @@ from datetime import datetime
 import sys
 from email_agent import fetch_unread_emails
 from slack_agent import summarize_and_send_slack_messages
+import requests
 
 # Configure logging with encoding support
 logging.basicConfig(
@@ -36,7 +37,7 @@ previous_cognitive_load = 0
 def fetch_latest_data():
     """Fetch the latest behavioral data from the backend"""
     try:
-        response = requests.get(f"{API_BASE_URL}/data?limit=1")
+        response = requests.get('http://127.0.0.1:8001/data?limit=1&skip=0&order=desc')
         if response.status_code == 200:
             data = response.json()
             if data.get('data') and len(data['data']) > 0:
@@ -68,32 +69,112 @@ def predict_cognitive_load(data):
         return None
 
 
+def wait_for_user_approval(timeout=30):
+    """
+    Polls the backend to see if the user clicked 'Allow' in the Chrome notification.
+    
+    ### Returns:
+    - True if user approved intervention
+    - False if user dismissed or timeout occurred
+    """
+    print(f"⏳ Waiting {timeout}s for Human-in-the-Loop approval...")
+    logger.info(f"Polling HITL status for {timeout} seconds...")
+    start_time = time.time()
+    
+    while time.time() - start_time < timeout:
+        try:
+            # Poll the GET endpoint for HITL status
+            response = requests.get(f"{API_BASE_URL}/get-hitl-status")
+            if response.status_code == 200:
+                data = response.json()
+                state = data.get("state")
+                
+                if state == "HITL_APPROVED":
+                    print("✅ User APPROVED the intervention. Launching Agents...")
+                    logger.info("HITL_APPROVED: User approved intervention - launching agents")
+                    
+                    try:
+                        # Run the agents to triage emails and Slack messages
+                        email_summary = fetch_unread_emails()
+                        slack_summary = summarize_and_send_slack_messages()
+                        
+                        # Combine findings into a report
+                        final_report = f"📧 Email Triage: {email_summary} | 💬 Slack Summary: {slack_summary}"
+                        
+                        # Push findings to backend so extension can fetch them
+                        requests.post(
+                            f"{API_BASE_URL}/set-triage-report",
+                            json={"report": final_report, "timestamp": datetime.now().isoformat()}
+                        )
+                        
+                        logger.info("✅ Intervention complete: Report pushed to backend")
+                        print("✅ Agents completed triage. Report sent to backend.")
+                    except Exception as e:
+                        logger.error(f"❌ Error running agents during approval: {e}")
+                        print(f"❌ Error during agent execution: {e}")
+                    
+                    return True
+                elif state == "HITL_DISMISSED":
+                    print("🚫 User DISMISSED the intervention.")
+                    logger.info("HITL_DISMISSED: User dismissed intervention")
+                    return False
+            
+        except Exception as e:
+            logger.warning(f"⚠️ Error polling HITL status: {e}")
+        
+        time.sleep(2)  # Check every 2 seconds to avoid spamming backend
+    
+    print("⏰ HITL Timeout: Assuming dismissal for user focus.")
+    logger.info("HITL timeout: No user response, assuming dismissal")
+    return False
+
+
 def trigger_interventions(overload_data):
     """Trigger interventions when cognitive overload is detected"""
     timestamp = datetime.now().isoformat()
-    logger.warning(f"OVERLOAD DETECTED at {timestamp} - triggering agents")
+    logger.warning(f"OVERLOAD DETECTED at {timestamp} - triggering HITL workflow")
     logger.warning(f"Behavioral Data: {overload_data}")
     
-    # Triage emails and summarize Slack
-    print("\nOVERLOAD DETECTED — triaging emails and summarizing Slack")
-    logger.info("Fetching important emails and Slack messages during overload...")
+    # Set HITL state to PENDING in backend
     try:
+        requests.post('http://127.0.0.1:8001/hitl-response', json={
+            "type": "OVERLOAD_DETECTED",
+            "timestamp": timestamp,
+            "userResponse": "pending"
+        })
+        print("HITL: Notified backend of overload - waiting for user response")
+        logger.info("HITL notification sent to backend - waiting for user response")
+    except Exception as e:
+        print(f"HITL notification failed: {e}")
+        logger.error(f"HITL notification failed: {e}")
+    
+    # Poll for user response every 2 seconds for up to 60 seconds
+    print("⏳ Waiting for HITL approval...")
+    approved = False
+    for _ in range(30):  # 30 x 2 seconds = 60 seconds
+        time.sleep(2)
+        try:
+            status_response = requests.get('http://127.0.0.1:8001/get-hitl-status')
+            status = status_response.json().get('state', 'IDLE')
+            if status == 'HITL_APPROVED':
+                approved = True
+                print("✅ HITL Approved — triggering agents")
+                break
+            elif status == 'HITL_DISMISSED':
+                print("❌ HITL Dismissed — skipping agents")
+                break
+        except Exception as e:
+            print(f"HITL poll error: {e}")
+
+    if approved:
         fetch_unread_emails()
         summarize_and_send_slack_messages()
-    except Exception as e:
-        logger.error(f"Error during intervention: {e}")
-    
-    # TODO: Implement other intervention triggers here
-    # Examples:
-    # - Send notification to user
-    # - Pause non-essential notifications
-    # - Suggest breaks
-    # - Activate focus mode
 
 
 def monitor_cognitive_load():
     """Main monitoring loop"""
     global previous_cognitive_load
+    global last_alert_time
     
     logger.info("Flowmind Orchestrator started")
     logger.info(f"Monitoring cognitive load every {PREDICTION_INTERVAL} seconds")
@@ -140,7 +221,8 @@ def monitor_cognitive_load():
                     print(f"⚠️ Overload detected, but in cooldown ({mins_left}m left)")
                 
                 else:
-                    print(f"⚠️ Still overloaded (confidence: {confidence:.2f})")
+                    # Persistence of overload state - log silently to reduce terminal spam
+                    logger.debug(f"Persistence of overload state (confidence: {confidence:.2f})")
             else:
                 # Normal load
                 if previous_cognitive_load == 1:

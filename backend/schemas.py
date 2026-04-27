@@ -24,7 +24,7 @@ class ActivityResponse(BaseModel):
     mouse_idle_time: int
     tab_switches: int
     tab_active: bool
-    timestamp: str
+    timestamp: Optional[str] = None
     created_at: datetime
 
 
@@ -38,3 +38,28 @@ class HealthResponse(BaseModel):
     """Health check response"""
     status: str
     message: str
+
+
+class HITLResponse(BaseModel):
+    """Request model for HITL response data"""
+    model_config = ConfigDict(populate_by_name=True)
+    
+    type: str
+    timestamp: str
+    userResponse: Optional[str] = None
+
+
+class HITLLogResponse(BaseModel):
+    """Response model for HITL log entries"""
+    model_config = ConfigDict(from_attributes=True)
+    
+    id: int
+    type: str
+    timestamp: str
+    user_response: Optional[str] = None
+    created_at: datetime
+
+
+class HITLStatusResponse(BaseModel):
+    """Response model for HITL status"""
+    state: str

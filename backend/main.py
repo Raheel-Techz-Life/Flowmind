@@ -8,9 +8,10 @@ from contextlib import asynccontextmanager
 import joblib
 import pandas as pd
 import os
+import time
 
-from database import get_db, ActivityLog, engine, Base
-from schemas import ActivityData, ActivityResponse, AllDataResponse, HealthResponse
+from database import get_db, ActivityLog, HITLLog, engine, Base
+from schemas import ActivityData, ActivityResponse, AllDataResponse, HealthResponse, HITLResponse, HITLLogResponse, HITLStatusResponse
 
 # Configure logging
 logging.basicConfig(level=logging.INFO)
@@ -19,6 +20,13 @@ logger = logging.getLogger(__name__)
 
 # Global model variable
 model = None
+
+# Global HITL state variable - tracks current HITL state
+global hitl_state
+hitl_state = "IDLE" # States: IDLE, PENDING
+
+# Triage report from agents
+triage_report = {"report": "", "timestamp": 0}
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
@@ -147,7 +155,7 @@ async def predict_cognitive_load(data: ActivityData):
     - **scroll_speed**: Scrolling speed in pixels per second
     - **mouse_idle_time**: Time since last mouse movement in seconds
     - **tab_switches**: Total number of tab switches
-    - **tab_active**: Whether the tab is currently active (not used in prediction)
+    - **tab_active**: Whether the tab is currently active (USED in prediction)
     - **timestamp**: (Optional) ISO timestamp when data was recorded (not used in prediction)
     
     ### Returns:
@@ -155,8 +163,8 @@ async def predict_cognitive_load(data: ActivityData):
     - **confidence**: Prediction confidence (0-1) if available
     
     ### Model Logic:
-    The model predicts overload based on behavioral patterns:
-    - Low keystrokes + High mouse idle time + Multiple tab switches = Likely overload
+    The model predicts overload based on behavioral patterns using all 5 features:
+    - Low keystrokes + High mouse idle time + Multiple tab switches + Inactive tab = Likely overload
     """
     global model
     
@@ -215,8 +223,8 @@ async def get_all_data(skip: int = 0, limit: int = 100, db: Session = Depends(ge
         if limit > 1000:
             limit = 1000
         
-        # Query all activity logs with pagination
-        activities = db.query(ActivityLog).offset(skip).limit(limit).all()
+        # Query all activity logs with pagination - order by ID DESC to get latest first
+        activities = db.query(ActivityLog).order_by(ActivityLog.id.desc()).offset(skip).limit(limit).all()
         total_count = db.query(ActivityLog).count()
         
         logger.info(f"📊 Retrieved {len(activities)} records (Total: {total_count})")
@@ -283,6 +291,110 @@ async def clear_data(db: Session = Depends(get_db)):
         db.rollback()
         logger.error(f"❌ Error clearing data: {str(e)}")
         raise HTTPException(status_code=500, detail=f"Error clearing data: {str(e)}")
+
+
+@app.post("/hitl-response", response_model=HITLLogResponse, status_code=201)
+async def handle_hitl(data: HITLResponse, db: Session = Depends(get_db)):
+    """
+    Handle HITL (Human-In-The-Loop) response from Chrome extension
+    
+    ### Request Body:
+    - **type**: HITL event type ("OVERLOAD_DETECTED", "HITL_APPROVED", "HITL_DISMISSED")
+    - **timestamp**: ISO timestamp of user response
+    - **userResponse**: Human-readable response status (optional)
+    
+    ### State Transitions:
+    - OVERLOAD_DETECTED → state becomes PENDING
+    - HITL_APPROVED or HITL_DISMISSED → state becomes IDLE
+    
+    ### Returns:
+    - Stored HITL log entry with ID and creation timestamp
+    """
+    global hitl_state
+    try:
+        # Create new HITL log entry
+        db_hitl_log = HITLLog(
+            type=data.type,
+            timestamp=data.timestamp,
+            user_response=data.userResponse
+        )
+        
+        # Save to database
+        db.add(db_hitl_log)
+        db.commit()
+        db.refresh(db_hitl_log)
+        
+        # Update global state based on type
+        if data.type == "HITL_APPROVED":
+            hitl_state = "APPROVED"
+            logger.info(f"✅ HITL state set to APPROVED")
+        elif data.type == "HITL_DISMISSED":
+            hitl_state = "DISMISSED"
+            logger.info(f"✅ HITL state set to DISMISSED")
+        elif data.type == "OVERLOAD_DETECTED":
+            hitl_state = "PENDING"
+            logger.info(f"✅ HITL state set to PENDING - Overload detected")
+        
+        logger.info(f"✅ HITL Response logged: {data.type}")
+        
+        return db_hitl_log
+    
+    except Exception as e:
+        db.rollback()
+        logger.error(f"❌ Error handling HITL response: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error handling HITL response: {str(e)}")
+
+
+@app.get("/get-hitl-status", response_model=HITLStatusResponse)
+async def get_hitl():
+    """
+    Get the current HITL (Human-In-The-Loop) state
+    
+    ### Returns:
+    - **state**: Current HITL state ("PENDING" or "IDLE")
+        - PENDING: Waiting for user response to overload detection
+        - IDLE: No active intervention waiting
+    """
+    logger.info(f"📋 Retrieved current HITL state: {hitl_state}")
+    return {"state": hitl_state}
+
+
+@app.post("/set-triage-report")
+async def set_triage_report(data: dict):
+    """
+    Receive triage report from orchestrator agents
+    
+    ### Request Body:
+    - **report**: Combined report from email and Slack triage
+    - **timestamp**: ISO timestamp when report was generated
+    
+    ### Returns:
+    - Confirmation message
+    """
+    global triage_report
+    try:
+        triage_report["report"] = data.get("report", "")
+        triage_report["timestamp"] = time.time()
+        
+        logger.info(f"✅ Triage Report received: {triage_report['report'][:100]}...")
+        
+        return {"message": "Triage report updated", "report_length": len(triage_report["report"])}
+    
+    except Exception as e:
+        logger.error(f"❌ Error handling triage report: {str(e)}")
+        raise HTTPException(status_code=500, detail=f"Error handling triage report: {str(e)}")
+
+
+@app.get("/get-triage-report")
+async def get_triage_report():
+    """
+    Get the latest triage report from agents
+    
+    ### Returns:
+    - **report**: Combined triage findings from email and Slack
+    - **timestamp**: Unix timestamp of report generation
+    """
+    return triage_report
 
 
 if __name__ == "__main__":
