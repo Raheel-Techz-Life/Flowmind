@@ -1,0 +1,921 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FlowMind Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #080808;
+    --surface: #111111;
+    --surface2: #1a1a1a;
+    --border: #222;
+    --normal: #00ff88;
+    --overload: #ff3333;
+    --pending: #ffaa00;
+    --text: #e8e8e8;
+    --muted: #555;
+    --accent: #00ff88;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Syne', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* Scanline overlay */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,255,136,0.015) 2px,
+      rgba(0,255,136,0.015) 4px
+    );
+    pointer-events: none;
+    z-index: 999;
+  }
+
+  .header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 20px 32px;
+    border-bottom: 1px solid var(--border);
+    position: sticky;
+    top: 0;
+    background: rgba(8,8,8,0.95);
+    backdrop-filter: blur(10px);
+    z-index: 100;
+  }
+
+  .logo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+
+  .logo-icon {
+    width: 36px;
+    height: 36px;
+    border: 2px solid var(--accent);
+    border-radius: 8px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 18px;
+    animation: pulse-border 3s ease-in-out infinite;
+  }
+
+  @keyframes pulse-border {
+    0%, 100% { box-shadow: 0 0 0 0 rgba(0,255,136,0.4); }
+    50% { box-shadow: 0 0 0 8px rgba(0,255,136,0); }
+  }
+
+  .logo-text {
+    font-size: 20px;
+    font-weight: 800;
+    letter-spacing: -0.5px;
+    color: #fff;
+  }
+
+  .logo-text span { color: var(--accent); }
+
+  .header-right {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .status-pill {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    padding: 6px 14px;
+    border-radius: 100px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    border: 1px solid;
+    transition: all 0.3s;
+  }
+
+  .status-pill.normal { color: var(--normal); border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.08); }
+  .status-pill.overload { color: var(--overload); border-color: rgba(255,51,51,0.3); background: rgba(255,51,51,0.08); animation: flash 1s ease-in-out infinite; }
+  .status-pill.pending { color: var(--pending); border-color: rgba(255,170,0,0.3); background: rgba(255,170,0,0.08); }
+  .status-pill.offline { color: var(--muted); border-color: var(--border); background: transparent; }
+
+  @keyframes flash {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+  }
+
+  .dot {
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: currentColor;
+  }
+
+  .refresh-info {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+  }
+
+  .main {
+    padding: 32px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+
+  /* Big load indicator */
+  .load-hero {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 40px;
+    margin-bottom: 24px;
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 40px;
+    align-items: center;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .load-hero::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.5s ease;
+  }
+
+  .load-hero.normal::before { background: var(--normal); transform: scaleX(1); }
+  .load-hero.overload::before { background: var(--overload); transform: scaleX(1); animation: slide-bar 1s ease-in-out infinite alternate; }
+  .load-hero.pending::before { background: var(--pending); transform: scaleX(0.6); }
+
+  @keyframes slide-bar {
+    from { transform: scaleX(0.7); }
+    to { transform: scaleX(1); }
+  }
+
+  .load-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+
+  .load-status-text {
+    font-size: 52px;
+    font-weight: 800;
+    letter-spacing: -2px;
+    line-height: 1;
+    margin-bottom: 12px;
+    transition: color 0.3s;
+  }
+
+  .load-hero.normal .load-status-text { color: var(--normal); }
+  .load-hero.overload .load-status-text { color: var(--overload); }
+  .load-hero.pending .load-status-text { color: var(--pending); }
+  .load-hero.offline .load-status-text { color: var(--muted); }
+
+  .load-sub {
+    font-size: 14px;
+    color: var(--muted);
+    font-weight: 400;
+  }
+
+  .confidence-bar {
+    margin-top: 20px;
+    height: 4px;
+    background: var(--border);
+    border-radius: 2px;
+    overflow: hidden;
+    width: 300px;
+  }
+
+  .confidence-fill {
+    height: 100%;
+    border-radius: 2px;
+    transition: width 0.5s ease, background 0.3s;
+    background: var(--accent);
+  }
+
+  .load-hero.overload .confidence-fill { background: var(--overload); }
+  .load-hero.pending .confidence-fill { background: var(--pending); }
+
+  .confidence-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 6px;
+  }
+
+  /* Gauge */
+  .gauge-container {
+    text-align: center;
+  }
+
+  .gauge {
+    width: 120px;
+    height: 120px;
+    border-radius: 50%;
+    border: 3px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    position: relative;
+    transition: border-color 0.3s, box-shadow 0.3s;
+  }
+
+  .load-hero.normal .gauge { border-color: var(--normal); box-shadow: 0 0 30px rgba(0,255,136,0.2); }
+  .load-hero.overload .gauge { border-color: var(--overload); box-shadow: 0 0 30px rgba(255,51,51,0.3); animation: spin-glow 2s ease-in-out infinite; }
+  .load-hero.pending .gauge { border-color: var(--pending); box-shadow: 0 0 20px rgba(255,170,0,0.2); }
+
+  @keyframes spin-glow {
+    0%, 100% { box-shadow: 0 0 20px rgba(255,51,51,0.3); }
+    50% { box-shadow: 0 0 40px rgba(255,51,51,0.6); }
+  }
+
+  .gauge-score {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    font-weight: 700;
+    transition: color 0.3s;
+  }
+
+  .load-hero.normal .gauge-score { color: var(--normal); }
+  .load-hero.overload .gauge-score { color: var(--overload); }
+  .load-hero.pending .gauge-score { color: var(--pending); }
+  .load-hero.offline .gauge-score { color: var(--muted); }
+
+  .gauge-unit {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  /* Signal grid */
+  .signal-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .signal-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.3s;
+  }
+
+  .signal-card:hover { border-color: rgba(0,255,136,0.3); }
+
+  .signal-card::after {
+    content: '';
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    height: 2px;
+    background: var(--accent);
+    opacity: 0.3;
+  }
+
+  .signal-icon {
+    font-size: 20px;
+    margin-bottom: 10px;
+    display: block;
+  }
+
+  .signal-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+
+  .signal-value {
+    font-family: 'Space Mono', monospace;
+    font-size: 24px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+  }
+
+  .signal-unit {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* Bottom grid */
+  .bottom-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .panel-header {
+    padding: 16px 20px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+  }
+
+  .panel-title {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .panel-badge {
+    background: rgba(0,255,136,0.1);
+    color: var(--accent);
+    border: 1px solid rgba(0,255,136,0.2);
+    border-radius: 4px;
+    padding: 2px 7px;
+    font-size: 9px;
+    font-family: 'Space Mono', monospace;
+  }
+
+  .panel-body {
+    padding: 16px 20px;
+    max-height: 280px;
+    overflow-y: auto;
+  }
+
+  .panel-body::-webkit-scrollbar { width: 4px; }
+  .panel-body::-webkit-scrollbar-track { background: transparent; }
+  .panel-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+  /* Email items */
+  .email-item {
+    padding: 10px 0;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .email-item:last-child { border-bottom: none; }
+
+  .email-from {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .email-subject {
+    font-size: 12px;
+    color: var(--text);
+    margin-bottom: 3px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .email-preview {
+    font-size: 11px;
+    color: var(--muted);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  /* Slack items */
+  .slack-item {
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .slack-item:last-child { border-bottom: none; }
+
+  .slack-time {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    color: var(--muted);
+    margin-bottom: 3px;
+  }
+
+  /* HITL Panel */
+  .hitl-panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .hitl-status {
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    padding: 10px 16px;
+    border-radius: 8px;
+    text-align: center;
+    border: 1px solid;
+  }
+
+  .hitl-status.idle { color: var(--muted); border-color: var(--border); background: transparent; }
+  .hitl-status.pending { color: var(--pending); border-color: rgba(255,170,0,0.3); background: rgba(255,170,0,0.08); animation: flash 1s ease-in-out infinite; }
+  .hitl-status.approved { color: var(--normal); border-color: rgba(0,255,136,0.3); background: rgba(0,255,136,0.08); }
+  .hitl-status.dismissed { color: var(--overload); border-color: rgba(255,51,51,0.3); background: rgba(255,51,51,0.08); }
+
+  .hitl-desc {
+    font-size: 13px;
+    color: var(--muted);
+    line-height: 1.6;
+    text-align: center;
+  }
+
+  .hitl-buttons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 10px;
+  }
+
+  .btn {
+    padding: 12px;
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    cursor: pointer;
+    border: 1px solid;
+    transition: all 0.2s;
+  }
+
+  .btn:disabled { opacity: 0.3; cursor: not-allowed; }
+
+  .btn-allow {
+    background: rgba(0,255,136,0.1);
+    color: var(--normal);
+    border-color: rgba(0,255,136,0.3);
+  }
+
+  .btn-allow:not(:disabled):hover {
+    background: rgba(0,255,136,0.2);
+    box-shadow: 0 0 20px rgba(0,255,136,0.2);
+  }
+
+  .btn-dismiss {
+    background: rgba(255,51,51,0.1);
+    color: var(--overload);
+    border-color: rgba(255,51,51,0.3);
+  }
+
+  .btn-dismiss:not(:disabled):hover {
+    background: rgba(255,51,51,0.2);
+    box-shadow: 0 0 20px rgba(255,51,51,0.2);
+  }
+
+  /* Log */
+  .log-entry {
+    display: flex;
+    gap: 10px;
+    padding: 6px 0;
+    border-bottom: 1px solid rgba(34,34,34,0.5);
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+  }
+
+  .log-time { color: var(--muted); flex-shrink: 0; }
+  .log-msg { color: var(--text); }
+  .log-msg.ok { color: var(--normal); }
+  .log-msg.err { color: var(--overload); }
+  .log-msg.warn { color: var(--pending); }
+
+  /* Empty state */
+  .empty {
+    text-align: center;
+    padding: 40px 20px;
+    color: var(--muted);
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 1px;
+  }
+
+  /* Timestamp */
+  .last-update {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    text-align: center;
+    padding: 16px;
+  }
+
+  /* Responsive */
+  @media (max-width: 900px) {
+    .signal-grid { grid-template-columns: repeat(2, 1fr); }
+    .bottom-grid { grid-template-columns: 1fr; }
+    .load-hero { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+
+<div class="header">
+  <div class="logo">
+    <div class="logo-icon">🧠</div>
+    <div class="logo-text">Flow<span>Mind</span></div>
+  </div>
+  <div class="header-right">
+    <div id="mainStatus" class="status-pill offline">
+      <div class="dot"></div>
+      <span>Connecting...</span>
+    </div>
+    <div class="refresh-info" id="refreshInfo">— </div>
+  </div>
+</div>
+
+<div class="main">
+
+  <!-- Load Hero -->
+  <div class="load-hero offline" id="loadHero">
+    <div>
+      <div class="load-label">Cognitive Load Status</div>
+      <div class="load-status-text" id="loadStatusText">OFFLINE</div>
+      <div class="load-sub" id="loadSubText">Waiting for backend connection on port 8000...</div>
+      <div style="margin-top: 20px;">
+        <div class="confidence-bar">
+          <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
+        </div>
+        <div class="confidence-label" id="confidenceLabel">Confidence: —</div>
+      </div>
+    </div>
+    <div class="gauge-container">
+      <div class="gauge" id="gauge">
+        <div class="gauge-score" id="gaugeScore">—</div>
+        <div class="gauge-unit">Load</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Signals -->
+  <div class="signal-grid">
+    <div class="signal-card">
+      <span class="signal-icon">⌨️</span>
+      <div class="signal-label">Keystrokes / 5s</div>
+      <div class="signal-value" id="sigKeystrokes">—</div>
+      <div class="signal-unit">per interval</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">📜</span>
+      <div class="signal-label">Scroll Speed</div>
+      <div class="signal-value" id="sigScroll">—</div>
+      <div class="signal-unit">px / second</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🖱️</span>
+      <div class="signal-label">Mouse Idle</div>
+      <div class="signal-value" id="sigIdle">—</div>
+      <div class="signal-unit">seconds</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🗂️</span>
+      <div class="signal-label">Tab Switches</div>
+      <div class="signal-value" id="sigTabs">—</div>
+      <div class="signal-unit">total count</div>
+    </div>
+  </div>
+
+  <!-- Bottom Grid -->
+  <div class="bottom-grid">
+
+    <!-- Email Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">📧 Email Triage <span id="emailBadge" class="panel-badge">0</span></div>
+      </div>
+      <div class="panel-body" id="emailPanel">
+        <div class="empty">No emails triaged yet.<br>Trigger overload to fetch.</div>
+      </div>
+    </div>
+
+    <!-- Slack Panel -->
+    <div class="panel">
+      <div class="panel-header">
+        <div class="panel-title">💬 Slack Summary <span id="slackBadge" class="panel-badge">0</span></div>
+      </div>
+      <div class="panel-body" id="slackPanel">
+        <div class="empty">No Slack messages yet.<br>Trigger overload to fetch.</div>
+      </div>
+    </div>
+
+    <!-- Right column -->
+    <div style="display: flex; flex-direction: column; gap: 16px;">
+
+      <!-- HITL Panel -->
+      <div class="hitl-panel">
+        <div class="panel-title" style="justify-content: center;">🛡️ Human In The Loop</div>
+        <div class="hitl-status idle" id="hitlStatus">IDLE — No Action Needed</div>
+        <div class="hitl-desc" id="hitlDesc">FlowMind will ask your permission before acting on detected overload.</div>
+        <div class="hitl-buttons">
+          <button class="btn btn-allow" id="btnAllow" disabled onclick="sendHITL('HITL_APPROVED')">✓ Allow</button>
+          <button class="btn btn-dismiss" id="btnDismiss" disabled onclick="sendHITL('HITL_DISMISSED')">✕ Dismiss</button>
+        </div>
+      </div>
+
+      <!-- Activity Log -->
+      <div class="panel" style="flex: 1;">
+        <div class="panel-header">
+          <div class="panel-title">📋 Activity Log</div>
+          <button onclick="clearLog()" style="font-family: Space Mono; font-size: 9px; color: var(--muted); background: none; border: none; cursor: pointer; letter-spacing: 1px;">CLEAR</button>
+        </div>
+        <div class="panel-body" id="logPanel">
+          <div class="log-entry"><span class="log-time">--:--:--</span><span class="log-msg">Dashboard initialized</span></div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <div class="last-update" id="lastUpdate">Last updated: —</div>
+
+</div>
+
+<script>
+const API = 'http://127.0.0.1:8000';
+let emails = [];
+let slackMessages = [];
+let lastHITLState = 'IDLE';
+let connected = false;
+
+function log(msg, type = '') {
+  const panel = document.getElementById('logPanel');
+  const now = new Date().toLocaleTimeString();
+  const entry = document.createElement('div');
+  entry.className = 'log-entry';
+  entry.innerHTML = `<span class="log-time">${now}</span><span class="log-msg ${type}">${msg}</span>`;
+  panel.insertBefore(entry, panel.firstChild);
+  // Keep last 50
+  while (panel.children.length > 50) panel.removeChild(panel.lastChild);
+}
+
+function clearLog() {
+  document.getElementById('logPanel').innerHTML = '';
+  log('Log cleared');
+}
+
+function updateLoadUI(load, confidence) {
+  const hero = document.getElementById('loadHero');
+  const statusText = document.getElementById('loadStatusText');
+  const subText = document.getElementById('loadSubText');
+  const mainStatus = document.getElementById('mainStatus');
+  const fill = document.getElementById('confidenceFill');
+  const confLabel = document.getElementById('confidenceLabel');
+  const gaugeScore = document.getElementById('gaugeScore');
+
+  hero.className = 'load-hero ' + (load === 1 ? 'overload' : 'normal');
+
+  if (load === 1) {
+    statusText.textContent = 'OVERLOADED';
+    subText.textContent = 'Cognitive overload detected — agents standing by for your approval.';
+    mainStatus.className = 'status-pill overload';
+    mainStatus.innerHTML = '<div class="dot"></div><span>OVERLOAD</span>';
+    gaugeScore.textContent = '1';
+    log('🚨 Cognitive overload detected', 'err');
+  } else {
+    statusText.textContent = 'NORMAL';
+    subText.textContent = 'Cognitive load is within normal range. You\'re in the zone.';
+    mainStatus.className = 'status-pill normal';
+    mainStatus.innerHTML = '<div class="dot"></div><span>NORMAL</span>';
+    gaugeScore.textContent = '0';
+  }
+
+  const pct = Math.round((confidence || 0) * 100);
+  fill.style.width = pct + '%';
+  confLabel.textContent = `Confidence: ${pct}%`;
+}
+
+function updateSignals(data) {
+  document.getElementById('sigKeystrokes').textContent = data.keystrokes ?? '—';
+  document.getElementById('sigScroll').textContent = data.scroll_speed != null ? data.scroll_speed.toFixed(1) : '—';
+  document.getElementById('sigIdle').textContent = data.mouse_idle_time ?? '—';
+  document.getElementById('sigTabs').textContent = data.tab_switches ?? '—';
+}
+
+function updateHITL(state) {
+  const el = document.getElementById('hitlStatus');
+  const desc = document.getElementById('hitlDesc');
+  const allow = document.getElementById('btnAllow');
+  const dismiss = document.getElementById('btnDismiss');
+
+  if (state === lastHITLState) return;
+  lastHITLState = state;
+
+  if (state === 'PENDING') {
+    el.className = 'hitl-status pending';
+    el.textContent = '⚠ PENDING — Action Required';
+    desc.textContent = 'Overload detected. Allow FlowMind agents to triage your emails and Slack?';
+    allow.disabled = false;
+    dismiss.disabled = false;
+    log('⏳ HITL approval requested', 'warn');
+  } else if (state === 'HITL_APPROVED') {
+    el.className = 'hitl-status approved';
+    el.textContent = '✓ APPROVED — Agents Active';
+    desc.textContent = 'Agents are triaging your inbox and Slack messages.';
+    allow.disabled = true;
+    dismiss.disabled = true;
+    log('✅ HITL approved — agents triggered', 'ok');
+    fetchAgentResults();
+  } else if (state === 'HITL_DISMISSED') {
+    el.className = 'hitl-status dismissed';
+    el.textContent = '✕ DISMISSED';
+    desc.textContent = 'Intervention dismissed. FlowMind will continue monitoring.';
+    allow.disabled = true;
+    dismiss.disabled = true;
+    log('❌ HITL dismissed', 'err');
+  } else {
+    el.className = 'hitl-status idle';
+    el.textContent = 'IDLE — No Action Needed';
+    desc.textContent = 'FlowMind will ask your permission before acting on detected overload.';
+    allow.disabled = true;
+    dismiss.disabled = true;
+  }
+}
+
+async function sendHITL(type) {
+  try {
+    await fetch(`${API}/hitl-response`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ type, timestamp: new Date().toISOString(), userResponse: type === 'HITL_APPROVED' ? 'approved' : 'dismissed' })
+    });
+    log(`HITL response sent: ${type}`, type === 'HITL_APPROVED' ? 'ok' : 'err');
+    document.getElementById('btnAllow').disabled = true;
+    document.getElementById('btnDismiss').disabled = true;
+  } catch(e) {
+    log('Failed to send HITL response', 'err');
+  }
+}
+
+function renderEmails(emailList) {
+  const panel = document.getElementById('emailPanel');
+  const badge = document.getElementById('emailBadge');
+  if (!emailList || emailList.length === 0) {
+    panel.innerHTML = '<div class="empty">No emails triaged yet.<br>Trigger overload to fetch.</div>';
+    badge.textContent = '0';
+    return;
+  }
+  badge.textContent = emailList.length;
+  panel.innerHTML = emailList.map(e => `
+    <div class="email-item">
+      <div class="email-from">${e.from || e.sender || 'Unknown'}</div>
+      <div class="email-subject">${e.subject || '(no subject)'}</div>
+      <div class="email-preview">${e.snippet || e.preview || ''}</div>
+    </div>
+  `).join('');
+}
+
+function renderSlack(messages) {
+  const panel = document.getElementById('slackPanel');
+  const badge = document.getElementById('slackBadge');
+  if (!messages || messages.length === 0) {
+    panel.innerHTML = '<div class="empty">No Slack messages yet.<br>Trigger overload to fetch.</div>';
+    badge.textContent = '0';
+    return;
+  }
+  badge.textContent = messages.length;
+  panel.innerHTML = messages.map(m => `
+    <div class="slack-item">
+      <div class="slack-time">${m.timestamp ? new Date(m.timestamp * 1000).toLocaleTimeString() : ''}</div>
+      ${m.text || m.message || ''}
+    </div>
+  `).join('');
+}
+
+async function fetchAgentResults() {
+  // Try to fetch triage report if backend has it
+  try {
+    const r = await fetch(`${API}/get-triage-report`);
+    if (r.ok) {
+      const data = await r.json();
+      if (data.emails) renderEmails(data.emails);
+      if (data.slack) renderSlack(data.slack);
+    }
+  } catch(e) {
+    // endpoint may not exist yet — that's ok
+  }
+}
+
+async function poll() {
+  try {
+    // Fetch latest behavioral data
+    const dataRes = await fetch(`${API}/data?limit=1&skip=0&order=desc`);
+    if (!dataRes.ok) throw new Error('Backend unreachable');
+
+    const dataJson = await dataRes.json();
+    const latest = dataJson?.data?.[0];
+    if (latest) updateSignals(latest);
+
+    // Fetch prediction
+    if (latest) {
+      const predRes = await fetch(`${API}/predict`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          keystrokes: latest.keystrokes,
+          scroll_speed: latest.scroll_speed,
+          mouse_idle_time: latest.mouse_idle_time,
+          tab_switches: latest.tab_switches,
+          tab_active: latest.tab_active,
+          timestamp: latest.timestamp
+        })
+      });
+      if (predRes.ok) {
+        const pred = await predRes.json();
+        updateLoadUI(pred.cognitive_load, pred.confidence);
+      }
+    }
+
+    // Fetch HITL status
+    const hitlRes = await fetch(`${API}/get-hitl-status`);
+    if (hitlRes.ok) {
+      const hitlData = await hitlRes.json();
+      updateHITL(hitlData.state);
+    }
+
+    // Mark connected
+    if (!connected) {
+      connected = true;
+      log('✅ Connected to FlowMind backend', 'ok');
+    }
+
+    document.getElementById('lastUpdate').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+    document.getElementById('refreshInfo').textContent = `↺ ${new Date().toLocaleTimeString()}`;
+
+  } catch(e) {
+    connected = false;
+    const hero = document.getElementById('loadHero');
+    hero.className = 'load-hero offline';
+    document.getElementById('loadStatusText').textContent = 'OFFLINE';
+    document.getElementById('loadSubText').textContent = 'Cannot reach backend on port 8000. Start uvicorn first.';
+    document.getElementById('mainStatus').className = 'status-pill offline';
+    document.getElementById('mainStatus').innerHTML = '<div class="dot"></div><span>Offline</span>';
+    document.getElementById('gaugeScore').textContent = '—';
+  }
+}
+
+// Poll every 1 second for real-time data (reduced from 5s for lower latency)
+poll();
+setInterval(poll, 1000);
+log('Dashboard started — polling every 1s');
+</script>
+</body>
+</html>
