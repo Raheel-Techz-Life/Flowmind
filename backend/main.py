@@ -1,6 +1,7 @@
 # FastAPI application for Flowmind activity tracking
 from fastapi import FastAPI, Depends, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.staticfiles import StaticFiles
 from sqlalchemy.orm import Session
 from datetime import datetime
 import logging
@@ -73,6 +74,11 @@ app.add_middleware(
 # Create database tables
 Base.metadata.create_all(bind=engine)
 
+# Mount frontend as static files (mounted after routes so API routes take precedence)
+frontend_path = os.path.join(os.path.dirname(__file__), '..', 'frontend')
+if os.path.exists(frontend_path):
+    app.mount("/dashboard", StaticFiles(directory=frontend_path, html=True), name="dashboard")
+
 
 @app.get("/")
 async def root():
@@ -82,6 +88,7 @@ async def root():
         "version": "1.0.0",
         "description": "Real-time cognitive load monitoring from browser activity",
         "status": "running",
+        "dashboard": "Visit http://localhost:8000/dashboard to view the Flowmind Dashboard",
         "endpoints": {
             "health": "GET /health - Health check",
             "track": "POST /track - Log activity data",
@@ -207,13 +214,14 @@ async def predict_cognitive_load(data: ActivityData):
 
 
 @app.get("/data", response_model=AllDataResponse)
-async def get_all_data(skip: int = 0, limit: int = 100, db: Session = Depends(get_db)):
+async def get_all_data(skip: int = 0, limit: int = 100, order: str = "desc", db: Session = Depends(get_db)):
     """
     Retrieve all stored activity data
     
     ### Query Parameters:
     - **skip**: Number of records to skip (default: 0)
     - **limit**: Maximum number of records to return (default: 100, max: 1000)
+    - **order**: Sort order - "asc" for ascending, "desc" for descending (default: "desc")
     
     ### Returns:
     - Total number of records and paginated activity data
@@ -223,8 +231,10 @@ async def get_all_data(skip: int = 0, limit: int = 100, db: Session = Depends(ge
         if limit > 1000:
             limit = 1000
         
-        # Query all activity logs with pagination - order by ID DESC to get latest first
-        activities = db.query(ActivityLog).order_by(ActivityLog.id.desc()).offset(skip).limit(limit).all()
+        # Query all activity logs with pagination - order by ID based on order parameter
+        from sqlalchemy import desc, asc
+        order_by_clause = desc(ActivityLog.id) if order.lower() == "desc" else asc(ActivityLog.id)
+        activities = db.query(ActivityLog).order_by(order_by_clause).offset(skip).limit(limit).all()
         total_count = db.query(ActivityLog).count()
         
         logger.info(f"📊 Retrieved {len(activities)} records (Total: {total_count})")
