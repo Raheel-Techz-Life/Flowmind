@@ -377,18 +377,23 @@ async def set_triage_report(data: dict):
     ### Request Body:
     - **report**: Combined report from email and Slack triage
     - **timestamp**: ISO timestamp when report was generated
+    - **emails**: Optional array of triaged emails
+    - **slack**: Optional array of triaged Slack messages
     
     ### Returns:
     - Confirmation message
     """
     global triage_report
     try:
-        triage_report["report"] = data.get("report", "")
-        triage_report["timestamp"] = time.time()
+        # Store all provided data (report, timestamp, emails, slack, etc.)
+        triage_report.update(data)
+        triage_report["stored_at"] = time.time()  # Add server-side timestamp
         
-        logger.info(f"✅ Triage Report received: {triage_report['report'][:100]}...")
+        email_count = len(data.get("emails", []))
+        slack_count = len(data.get("slack", []))
+        logger.info(f"✅ Triage Report received: {email_count} emails, {slack_count} Slack messages")
         
-        return {"message": "Triage report updated", "report_length": len(triage_report["report"])}
+        return {"message": "Triage report updated", "emails": email_count, "slack": slack_count}
     
     except Exception as e:
         logger.error(f"❌ Error handling triage report: {str(e)}")
