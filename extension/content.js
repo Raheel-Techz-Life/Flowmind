@@ -62,21 +62,19 @@ class ActivityTracker {
   handleVisibilityChange(event) {
     if (document.hidden) {
       this.isTabActive = false;
-      this.tabSwitchCount++;
     } else {
       this.isTabActive = true;
+      // Only count tab switch when tab becomes visible (was hidden)
       this.tabSwitchCount++;
     }
   }
 
   handleFocus(event) {
     this.isTabActive = true;
-    this.tabSwitchCount++;
   }
 
   handleBlur(event) {
     this.isTabActive = false;
-    this.tabSwitchCount++;
   }
 
   calculateIdleTime() {
@@ -98,8 +96,11 @@ class ActivityTracker {
     console.log(`%cTab Active: %c${this.isTabActive ? 'YES' : 'NO'}`, 'color: #FF9800; font-weight: bold;', this.isTabActive ? 'color: #4CAF50;' : 'color: #F44336;');
     console.groupEnd();
 
-    // Reset keystroke count for next period
+    // Reset counters for next period
     this.keystrokeCount = 0;
+    this.scrollPixels = 0;
+    this.scrollVelocity = 0;
+    // NOTE: tabSwitchCount is cumulative (total count) and should NOT be reset
 
     // Send data to background script with error handling
     try {

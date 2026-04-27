@@ -4,7 +4,7 @@
 // Import HITL handler for cognitive overload notifications
 import './hitl.js';
 
-const API_URL = 'http://127.0.0.1:8001/track'; // Backend API endpoint
+const API_URL = 'http://127.0.0.1:8000/track'; // Backend API endpoint
 
 let activityData = {};
 
