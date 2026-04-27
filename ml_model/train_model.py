@@ -49,14 +49,14 @@ def create_labels(df):
     
     Overloaded (1) if:
     - keystrokes < 5 (very low typing activity)
-    - AND mouse_idle_time > 10 (mouse hasn't moved long)
+    - AND mouse_idle_time > 30 (mouse hasn't moved for 30+ seconds)
     - AND tab_switches > 3 (switching tabs frequently)
     
     Otherwise Normal (0)
     """
     conditions = (
         (df['keystrokes'] < 5) & 
-        (df['mouse_idle_time'] > 10) & 
+        (df['mouse_idle_time'] > 30) & 
         (df['tab_switches'] > 3)
     )
     

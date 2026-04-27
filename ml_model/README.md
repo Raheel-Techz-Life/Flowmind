@@ -100,7 +100,7 @@ The model labels activity as **overloaded (1)** when ALL of these conditions are
 ```
 keystrokes < 5              → Very low typing activity
 AND
-mouse_idle_time > 10        → Mouse hasn't moved for >10 seconds
+mouse_idle_time > 30        → Mouse hasn't moved for >30 seconds
 AND
 tab_switches > 3            → Frequent tab switching
 ```

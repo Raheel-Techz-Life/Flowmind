@@ -101,7 +101,7 @@ The model detects overload when ALL three conditions are met:
    - Suggests stuck or thinking
    - Not actively typing
 
-2. **High Mouse Idle Time** (`mouse_idle_time > 10`)
+2. **High Mouse Idle Time** (`mouse_idle_time > 30`)
    - Mouse hasn't moved for >10 seconds
    - User is frozen or distracted
 
