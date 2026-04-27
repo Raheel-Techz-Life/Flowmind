@@ -156,7 +156,7 @@ Edit `train_model.py`:
 def create_labels(df):
     conditions = (
         (df['keystrokes'] < 5) &        # ← Change this
-        (df['mouse_idle_time'] > 10) &  # ← Or this
+        (df['mouse_idle_time'] > 30) &  # ← Or this (30 second threshold)
         (df['tab_switches'] > 3)        # ← Or this
     )
     df['cognitive_load_label'] = conditions.astype(int)
