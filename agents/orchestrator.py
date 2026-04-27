@@ -101,10 +101,15 @@ def wait_for_user_approval(timeout=30):
                         # Combine findings into a report
                         final_report = f"📧 Email Triage: {email_summary} | 💬 Slack Summary: {slack_summary}"
                         
-                        # Push findings to backend so extension can fetch them
+                        # Push findings to backend with structured data for frontend display
                         requests.post(
                             f"{API_BASE_URL}/set-triage-report",
-                            json={"report": final_report, "timestamp": datetime.now().isoformat()}
+                            json={
+                                "report": final_report, 
+                                "timestamp": datetime.now().isoformat(),
+                                "emails": [{"subject": "Email Triage Results", "preview": str(email_summary)}],
+                                "slack": [{"text": str(slack_summary), "time": datetime.now().isoformat()}]
+                            }
                         )
                         
                         logger.info("✅ Intervention complete: Report pushed to backend")

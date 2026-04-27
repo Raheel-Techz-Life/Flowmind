@@ -20,6 +20,9 @@ class ActivityTracker {
 
     // Track scroll
     window.addEventListener('scroll', (e) => this.handleScroll(e), true);
+    
+    // Reset scroll velocity if idle for 5 seconds
+    setInterval(() => this.resetScrollIfIdle(), 5000);
 
     // Track mouse movement
     document.addEventListener('mousemove', (e) => this.handleMouseMove(e), true);
@@ -36,6 +39,15 @@ class ActivityTracker {
     setInterval(() => this.logStats(), 5000);
 
     console.log('%c[Activity Tracker] Extension initialized', 'color: #4CAF50; font-weight: bold;');
+  }
+  
+  resetScrollIfIdle() {
+    // Reset scroll velocity if no scroll events in the last 5 seconds
+    const timeSinceLastScroll = Date.now() - this.lastScrollTime;
+    if (timeSinceLastScroll > 5000) {
+      this.scrollVelocity = 0; // Reset to 0 when idle
+      this.scrollPixels = 0;   // Also reset pixels
+    }
   }
   
   checkMouseActivity() {
