@@ -8,7 +8,7 @@ import requests
 import json
 from datetime import datetime
 
-API_URL = "http://127.0.0.1:8000"
+API_URL = "http://127.0.0.1:8001"
 
 def test_backend_health():
     """Test if backend is running"""
@@ -21,8 +21,8 @@ def test_backend_health():
             print(f"❌ Backend health check: FAIL (status {resp.status_code})")
             return False
     except requests.exceptions.ConnectionError:
-        print("❌ Backend health check: FAIL (cannot connect to port 8000)")
-        print("   → Start backend: python -m uvicorn main:app --port 8000 --reload")
+        print("❌ Backend health check: FAIL (cannot connect to port 8001)")
+        print("   → Start backend: python -m uvicorn main:app --port 8001 --reload")
         return False
 
 def test_track_endpoint():
@@ -115,7 +115,7 @@ def main():
     
     if not results[0]:
         print("⚠️  Backend is not running. Cannot continue with other tests.")
-        print("   Start it with: python -m uvicorn main:app --port 8000 --reload")
+        print("   Start it with: python -m uvicorn main:app --port 8001 --reload")
         return
     
     print("2. Testing Data Submission (/track)...")

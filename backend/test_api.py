@@ -9,7 +9,7 @@ import json
 from datetime import datetime
 
 # API base URL
-BASE_URL = "http://localhost:8000"
+BASE_URL = "http://localhost:8001"
 
 def print_header(title):
     """Print a formatted header"""

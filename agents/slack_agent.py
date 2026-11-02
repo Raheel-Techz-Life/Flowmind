@@ -27,14 +27,14 @@ def _find_channel_id_by_name(client: WebClient, channel_name: str) -> str | None
             return None
 
 
-def fetch_recent_slack_messages(channel_name: str = "flowmind", limit: int = 5) -> None:
-    """Fetch the most recent Slack messages from a channel and print text + timestamp."""
+def fetch_recent_slack_messages(channel_name: str = "flowmind", limit: int = 5) -> list:
+    """Fetch the most recent Slack messages from a channel and return as list."""
 
     load_dotenv()
     slack_bot_token = os.environ.get("SLACK_BOT_TOKEN")
     if not slack_bot_token:
         logger.error("SLACK_BOT_TOKEN not found. Ensure agents/.env contains it.")
-        return
+        return []
 
     client = WebClient(token=slack_bot_token)
 
@@ -45,15 +45,16 @@ def fetch_recent_slack_messages(channel_name: str = "flowmind", limit: int = 5) 
                 f"Channel '{channel_name}' not found. "
                 "Double-check the name and confirm the bot has channel read scopes."
             )
-            return
+            return []
 
         history = client.conversations_history(channel=channel_id, limit=limit)
         messages = history.get("messages", [])
         if not messages:
             logger.info(f"No messages found in #{channel_name}.")
-            return
+            return []
 
         print(f"--- Most Recent Messages from #{channel_name} ---")
+        message_list = []
         for msg in messages:
             ts_raw = msg.get("ts")
             try:
@@ -61,10 +62,19 @@ def fetch_recent_slack_messages(channel_name: str = "flowmind", limit: int = 5) 
             except Exception:
                 ts_pretty = str(ts_raw)
             text = msg.get("text") or "[No text]"
+            
+            # Add to list (exclude bot messages)
+            if "bot_id" not in msg:
+                message_list.append({
+                    "text": text,
+                    "timestamp": ts_raw
+                })
+            
             print(f"Timestamp: {ts_pretty}")
             print(f"Message: {text}")
             print("-" * 40)
         print("--------------------------------------------")
+        return message_list
 
     except SlackApiError as e:
         data = getattr(e.response, "data", None) or (e.response or {})
@@ -83,11 +93,12 @@ def fetch_recent_slack_messages(channel_name: str = "flowmind", limit: int = 5) 
             logger.error("Token is missing required Slack OAuth scopes for this operation.")
         elif err == "not_allowed_token_type":
             logger.error("This token type is not allowed for this API method.")
+        return []
 
 
-def summarize_and_send_slack_messages() -> None:
-    """Compatibility wrapper for older orchestrator imports."""
-    fetch_recent_slack_messages(channel_name="flowmind", limit=5)
+def summarize_and_send_slack_messages() -> list:
+    """Compatibility wrapper for older orchestrator imports - returns message list."""
+    return fetch_recent_slack_messages(channel_name="flowmind", limit=5)
 
 
 if __name__ == "__main__":

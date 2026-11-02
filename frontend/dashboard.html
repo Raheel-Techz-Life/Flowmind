@@ -17,6 +17,11 @@
     --text: #e8e8e8;
     --muted: #555;
     --accent: #00ff88;
+    /* stress level colors */
+    --score-green:  #00c853;
+    --score-yellow: #ffb300;
+    --score-orange: #ff6d00;
+    --score-red:    #d50000;
   }
 
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -565,6 +570,243 @@
     .bottom-grid { grid-template-columns: 1fr; }
     .load-hero { grid-template-columns: 1fr; }
   }
+
+  /* DND badge */
+  .dnd-badge {
+    display: none;
+    align-items: center;
+    gap: 6px;
+    padding: 5px 12px;
+    border-radius: 100px;
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: #ff7043;
+    border: 1px solid rgba(255,112,67,0.4);
+    background: rgba(255,112,67,0.08);
+  }
+  .dnd-badge.visible { display: flex; }
+
+  /* Profile chip */
+  .profile-chip {
+    font-family: 'Space Mono', monospace;
+    font-size: 10px;
+    color: var(--muted);
+    padding: 5px 10px;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+  }
+
+  /* NASA-TLX modal */
+  .modal-overlay {
+    display: none;
+    position: fixed;
+    inset: 0;
+    background: rgba(0,0,0,0.85);
+    z-index: 500;
+    align-items: center;
+    justify-content: center;
+  }
+  .modal-overlay.open { display: flex; }
+
+  .modal {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 32px;
+    width: 480px;
+    max-width: 95vw;
+  }
+  .modal h2 {
+    font-size: 18px; font-weight: 700;
+    margin-bottom: 6px;
+    color: var(--pending);
+  }
+  .modal p { font-size: 12px; color: var(--muted); margin-bottom: 20px; line-height: 1.6; }
+
+  .tlx-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 14px;
+    margin-bottom: 20px;
+  }
+  .tlx-item label {
+    font-family: 'Space Mono', monospace;
+    font-size: 9px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    color: var(--muted);
+    display: block;
+    margin-bottom: 4px;
+  }
+  .tlx-item input[type=range] { width: 100%; accent-color: var(--accent); }
+  .tlx-item .tlx-val {
+    font-family: 'Space Mono', monospace;
+    font-size: 12px;
+    color: var(--accent);
+    text-align: right;
+  }
+
+  .modal-buttons { display: flex; gap: 10px; }
+  .btn-submit {
+    flex: 1; padding: 12px;
+    background: rgba(0,255,136,0.1);
+    color: var(--normal);
+    border: 1px solid rgba(0,255,136,0.3);
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px; font-weight: 700;
+    letter-spacing: 1px; text-transform: uppercase;
+    cursor: pointer;
+  }
+  .btn-submit:hover { background: rgba(0,255,136,0.2); }
+  .btn-skip {
+    padding: 12px 20px;
+    background: transparent;
+    color: var(--muted);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    cursor: pointer;
+  }
+
+  .label-opt {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 12px 14px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface2);
+    color: var(--text);
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s ease;
+  }
+
+  .label-opt:hover {
+    border-color: rgba(0,255,136,0.35);
+    box-shadow: 0 0 18px rgba(0,255,136,0.08);
+  }
+
+  .label-opt.active {
+    border-color: rgba(0,255,136,0.5);
+    background: rgba(0,255,136,0.08);
+  }
+
+  .lbl-emoji {
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    background: rgba(255,170,0,0.15);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    font-size: 18px;
+  }
+
+  .lbl-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 13px;
+    font-weight: 700;
+    margin: 0;
+    color: var(--text);
+  }
+
+  .lbl-sub {
+    font-family: 'Syne', sans-serif;
+    font-size: 11px;
+    color: var(--muted);
+    margin: 2px 0 0;
+    line-height: 1.4;
+  }
+
+  .lbl-check {
+    margin-left: auto;
+    color: var(--normal);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.35;
+    transition: opacity 0.2s ease;
+  }
+
+  .label-opt.active .lbl-check {
+    opacity: 1;
+  }
+
+  .label-modal .modal {
+    width: 460px;
+  }
+
+  /* ── v2: stress score hero ─────────────────────────────────── */
+  .stress-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 72px;
+    font-weight: 700;
+    line-height: 1;
+    transition: color 0.4s;
+  }
+  .stress-denom {
+    font-family: 'Space Mono', monospace;
+    font-size: 28px;
+    color: var(--muted);
+  }
+  .pattern-badge {
+    display: inline-block;
+    margin-top: 12px;
+    padding: 5px 16px;
+    border-radius: 100px;
+    font-family: 'Space Mono', monospace;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 1.5px;
+    text-transform: uppercase;
+    border: 1px solid currentColor;
+    transition: color 0.4s, border-color 0.4s, background 0.4s;
+  }
+  .stress-bar-wrap {
+    margin-top: 20px;
+    height: 6px;
+    background: var(--border);
+    border-radius: 3px;
+    overflow: hidden;
+    width: 320px;
+  }
+  .stress-bar-fill {
+    height: 100%;
+    border-radius: 3px;
+    transition: width 0.5s ease, background 0.4s;
+  }
+  /* color states by data-level attr */
+  [data-level="focused"]    .stress-number,
+  [data-level="focused"]    .pattern-badge   { color: var(--score-green); }
+  [data-level="focused"]    .stress-bar-fill  { background: var(--score-green); }
+  [data-level="focused"]    .pattern-badge    { background: rgba(0,200,83,0.1); border-color: rgba(0,200,83,0.4); }
+
+  [data-level="mild"]       .stress-number,
+  [data-level="mild"]       .pattern-badge   { color: var(--score-yellow); }
+  [data-level="mild"]       .stress-bar-fill  { background: var(--score-yellow); }
+  [data-level="mild"]       .pattern-badge    { background: rgba(255,179,0,0.1); border-color: rgba(255,179,0,0.4); }
+
+  [data-level="overload"]   .stress-number,
+  [data-level="overload"]   .pattern-badge   { color: var(--score-orange); }
+  [data-level="overload"]   .stress-bar-fill  { background: var(--score-orange); }
+  [data-level="overload"]   .pattern-badge    { background: rgba(255,109,0,0.1); border-color: rgba(255,109,0,0.4); }
+
+  [data-level="acute"]      .stress-number,
+  [data-level="acute"]      .pattern-badge   { color: var(--score-red); }
+  [data-level="acute"]      .stress-bar-fill  { background: var(--score-red); }
+  [data-level="acute"]      .pattern-badge    { background: rgba(213,0,0,0.1); border-color: rgba(213,0,0,0.4); animation: flash 1s ease-in-out infinite; }
+
+  [data-level="offline"]    .stress-number   { color: var(--muted); }
+  [data-level="offline"]    .pattern-badge   { color: var(--muted); border-color: var(--border); background: transparent; }
+  [data-level="offline"]    .stress-bar-fill  { background: var(--muted); }
 </style>
 </head>
 <body>
@@ -575,6 +817,8 @@
     <div class="logo-text">Flow<span>Mind</span></div>
   </div>
   <div class="header-right">
+    <div id="dndBadge" class="dnd-badge">🔕 DND ON</div>
+    <div id="profileChip" class="profile-chip">Profile: —</div>
     <div id="mainStatus" class="status-pill offline">
       <div class="dot"></div>
       <span>Connecting...</span>
@@ -583,31 +827,125 @@
   </div>
 </div>
 
+<!-- NASA-TLX Modal -->
+<div class="modal-overlay" id="tlxModal">
+  <div class="modal">
+    <h2>📊 Quick Workload Check</h2>
+    <p>You just experienced cognitive overload. Rate your experience on each dimension (1 = low, 20 = high). This helps train the model on real data.</p>
+    <div class="tlx-grid">
+      <div class="tlx-item">
+        <label>Mental Demand</label>
+        <input type="range" min="1" max="20" value="10" id="tlxMental" oninput="document.getElementById('tlxMentalVal').textContent=this.value">
+        <div class="tlx-val" id="tlxMentalVal">10</div>
+      </div>
+      <div class="tlx-item">
+        <label>Physical Demand</label>
+        <input type="range" min="1" max="20" value="5" id="tlxPhysical" oninput="document.getElementById('tlxPhysicalVal').textContent=this.value">
+        <div class="tlx-val" id="tlxPhysicalVal">5</div>
+      </div>
+      <div class="tlx-item">
+        <label>Temporal Demand</label>
+        <input type="range" min="1" max="20" value="10" id="tlxTemporal" oninput="document.getElementById('tlxTemporalVal').textContent=this.value">
+        <div class="tlx-val" id="tlxTemporalVal">10</div>
+      </div>
+      <div class="tlx-item">
+        <label>Performance (self)</label>
+        <input type="range" min="1" max="20" value="10" id="tlxPerformance" oninput="document.getElementById('tlxPerformanceVal').textContent=this.value">
+        <div class="tlx-val" id="tlxPerformanceVal">10</div>
+      </div>
+      <div class="tlx-item">
+        <label>Effort</label>
+        <input type="range" min="1" max="20" value="10" id="tlxEffort" oninput="document.getElementById('tlxEffortVal').textContent=this.value">
+        <div class="tlx-val" id="tlxEffortVal">10</div>
+      </div>
+      <div class="tlx-item">
+        <label>Frustration</label>
+        <input type="range" min="1" max="20" value="8" id="tlxFrustration" oninput="document.getElementById('tlxFrustrationVal').textContent=this.value">
+        <div class="tlx-val" id="tlxFrustrationVal">8</div>
+      </div>
+    </div>
+    <div class="modal-buttons">
+      <button class="btn-submit" onclick="submitTLX()">Submit Workload Rating</button>
+      <button class="btn-skip" onclick="closeTLX()">Skip</button>
+    </div>
+  </div>
+</div>
+
+<!-- Feeling Label Modal -->
+<div class="modal-overlay" id="labelModal">
+  <div class="modal" style="width:460px;">
+    <div style="display:flex; align-items:center; gap:10px; margin-bottom:8px;">
+      <div style="width:36px; height:36px; border-radius:50%; background:rgba(255,170,0,0.15); display:flex; align-items:center; justify-content:center; flex-shrink:0;">
+        <span style="font-size:18px;">🧠</span>
+      </div>
+      <div>
+        <h2 style="font-size:15px; color:var(--pending); margin:0;">How were you feeling?</h2>
+        <p style="font-size:11px; color:var(--muted); margin:0;" id="labelSubtitle">Overload detected · stress score —</p>
+      </div>
+    </div>
+
+    <p style="font-size:12px; color:var(--muted); margin:0 0 16px; line-height:1.6;">
+      Your answer trains the model on real behavioral data. One tap, that's it.
+    </p>
+
+    <div style="display:flex; flex-direction:column; gap:8px; margin-bottom:16px;" id="labelOptions">
+      <button class="label-opt" onclick="pickLabel(this,0,'😌 Focused / Normal')">
+        <span class="lbl-emoji">😌</span>
+        <div><p class="lbl-title">Focused / Normal</p><p class="lbl-sub">I was in the zone — alert was a false positive</p></div>
+        <div class="lbl-check"><svg width="11" height="11" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+      </button>
+      <button class="label-opt" onclick="pickLabel(this,1,'😐 Mildly Distracted')">
+        <span class="lbl-emoji">😐</span>
+        <div><p class="lbl-title">Mildly Distracted</p><p class="lbl-sub">A bit scattered but still managing okay</p></div>
+        <div class="lbl-check"><svg width="11" height="11" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+      </button>
+      <button class="label-opt" onclick="pickLabel(this,2,'😤 Overloaded')">
+        <span class="lbl-emoji">😤</span>
+        <div><p class="lbl-title">Overloaded</p><p class="lbl-sub">Too many things at once — needed a break</p></div>
+        <div class="lbl-check"><svg width="11" height="11" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+      </button>
+      <button class="label-opt" onclick="pickLabel(this,3,'🔥 Very Stressed')">
+        <span class="lbl-emoji">🔥</span>
+        <div><p class="lbl-title">Very Stressed</p><p class="lbl-sub">Completely overwhelmed</p></div>
+        <div class="lbl-check"><svg width="11" height="11" viewBox="0 0 12 12"><polyline points="2,6 5,9 10,3" stroke="currentColor" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg></div>
+      </button>
+    </div>
+
+    <div class="modal-buttons">
+      <button class="btn-submit" id="labelSubmitBtn" onclick="submitLabel()" disabled style="opacity:0.4;cursor:not-allowed;">Save label</button>
+      <button class="btn-skip" onclick="closeLabel()">Skip</button>
+    </div>
+  </div>
+</div>
+
 <div class="main">
 
-  <!-- Load Hero -->
-  <div class="load-hero offline" id="loadHero">
+  <!-- Load Hero v2 -->
+  <div class="load-hero offline" id="loadHero" data-level="offline">
     <div>
-      <div class="load-label">Cognitive Load Status</div>
-      <div class="load-status-text" id="loadStatusText">OFFLINE</div>
-      <div class="load-sub" id="loadSubText">Waiting for backend connection on port 8000...</div>
-      <div style="margin-top: 20px;">
-        <div class="confidence-bar">
-          <div class="confidence-fill" id="confidenceFill" style="width: 0%"></div>
-        </div>
-        <div class="confidence-label" id="confidenceLabel">Confidence: —</div>
+      <div class="load-label">Stress Score</div>
+      <div>
+        <span class="stress-number" id="stressNumber">—</span>
+        <span class="stress-denom">/100</span>
+      </div>
+      <div class="pattern-badge" id="patternBadge">Connecting…</div>
+      <div class="load-sub" id="loadSubText" style="margin-top:10px;">Waiting for backend connection on port 8001…</div>
+      <div class="stress-bar-wrap">
+        <div class="stress-bar-fill" id="stressBarFill" style="width:0%"></div>
       </div>
     </div>
     <div class="gauge-container">
       <div class="gauge" id="gauge">
         <div class="gauge-score" id="gaugeScore">—</div>
-        <div class="gauge-unit">Load</div>
+        <div class="gauge-unit">Score</div>
       </div>
     </div>
   </div>
 
-  <!-- Signals -->
-  <div class="signal-grid">
+  <!-- Signals Grid v2 — 5 original + 12 new = 17 total -->
+  <div class="signal-grid" style="grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));">
+
+    <!-- ── Original 5 ────────────────────────────────────────── -->
     <div class="signal-card">
       <span class="signal-icon">⌨️</span>
       <div class="signal-label">Keystrokes / 5s</div>
@@ -627,11 +965,92 @@
       <div class="signal-unit">seconds</div>
     </div>
     <div class="signal-card">
-      <span class="signal-icon">🗂️</span>
+      <span class="signal-icon">🔄</span>
       <div class="signal-label">Tab Switches</div>
-      <div class="signal-value" id="sigTabs">—</div>
-      <div class="signal-unit">total count</div>
+      <div class="signal-value" id="sigTabSwitches">—</div>
+      <div class="signal-unit">per 5s interval</div>
     </div>
+    <div class="signal-card">
+      <span class="signal-icon">👁️</span>
+      <div class="signal-label">Tab Active</div>
+      <div class="signal-value" style="font-size:16px;" id="sigTabActive">—</div>
+      <div class="signal-unit">focus state</div>
+    </div>
+
+    <!-- ── New 12 ─────────────────────────────────────────────── -->
+    <div class="signal-card">
+      <span class="signal-icon">🗂️</span>
+      <div class="signal-label">Tab Switch Rate</div>
+      <div class="signal-value" id="sigTabRate">—</div>
+      <div class="signal-unit">per minute</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🌀</span>
+      <div class="signal-label">Scroll Entropy</div>
+      <div class="signal-value" id="sigScrollEntropy">—</div>
+      <div class="signal-unit">0 – 10 score</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">⏳</span>
+      <div class="signal-label">Idle Ratio</div>
+      <div class="signal-value" id="sigIdleRatio">—</div>
+      <div class="signal-unit">% of 5s window</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🏠</span>
+      <div class="signal-label">Dwell Time Mean</div>
+      <div class="signal-value" id="sigDwell">—</div>
+      <div class="signal-unit">avg seconds</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">📊</span>
+      <div class="signal-label">Dwell Variance</div>
+      <div class="signal-value" id="sigDwellVar">—</div>
+      <div class="signal-unit">spread (s²)</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">⏪</span>
+      <div class="signal-label">Back Nav Rate</div>
+      <div class="signal-value" id="sigBackNav">—</div>
+      <div class="signal-unit">per minute</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">💥</span>
+      <div class="signal-label">Click Bursts</div>
+      <div class="signal-value" id="sigClickBurst">—</div>
+      <div class="signal-unit">bursts / interval</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">📋</span>
+      <div class="signal-label">Copy / Paste Rate</div>
+      <div class="signal-value" id="sigCopyPaste">—</div>
+      <div class="signal-unit">per minute</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🌐</span>
+      <div class="signal-label">Domain Type</div>
+      <div class="signal-value" style="font-size:16px;" id="sigDomainType">—</div>
+      <div class="signal-unit">category</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🕐</span>
+      <div class="signal-label">Hour of Day</div>
+      <div class="signal-value" id="sigHour">—</div>
+      <div class="signal-unit">24h clock</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">⏱️</span>
+      <div class="signal-label">Session Length</div>
+      <div class="signal-value" id="sigSession">—</div>
+      <div class="signal-unit">minutes</div>
+    </div>
+    <div class="signal-card">
+      <span class="signal-icon">🗺️</span>
+      <div class="signal-label">Domain Diversity</div>
+      <div class="signal-value" id="sigDomainDiv">—</div>
+      <div class="signal-unit">unique / 5 min</div>
+    </div>
+
   </div>
 
   <!-- Bottom Grid -->
@@ -690,12 +1109,18 @@
 </div>
 
 <script>
-const API = 'http://127.0.0.1:8000';
-let emails = [];
-let slackMessages = [];
+const API = 'http://127.0.0.1:8001';
 let lastHITLState = 'IDLE';
 let connected = false;
+let tlxShownForCurrentOverload = false;
+let labelModalShown = false;
+let lastProfile = '';
+let lastDND = false;
+let lastStressScore = -1;  // track transitions for TLX trigger
+let selectedLabel = null;
+let selectedLabelText = '';
 
+// ── Helpers ────────────────────────────────────────────────────────────────
 function log(msg, type = '') {
   const panel = document.getElementById('logPanel');
   const now = new Date().toLocaleTimeString();
@@ -703,7 +1128,6 @@ function log(msg, type = '') {
   entry.className = 'log-entry';
   entry.innerHTML = `<span class="log-time">${now}</span><span class="log-msg ${type}">${msg}</span>`;
   panel.insertBefore(entry, panel.firstChild);
-  // Keep last 50
   while (panel.children.length > 50) panel.removeChild(panel.lastChild);
 }
 
@@ -712,80 +1136,239 @@ function clearLog() {
   log('Log cleared');
 }
 
-function updateLoadUI(load, confidence) {
-  const hero = document.getElementById('loadHero');
-  const statusText = document.getElementById('loadStatusText');
-  const subText = document.getElementById('loadSubText');
+function updateDNDIndicator(enabled) {
+  const badge = document.getElementById('dndBadge');
+  if (enabled) badge.classList.add('visible');
+  else         badge.classList.remove('visible');
+}
+
+function updateProfileChip(profile) {
+  if (profile && profile !== lastProfile) {
+    lastProfile = profile;
+    const chip = document.getElementById('profileChip');
+    chip.textContent = `Profile: ${profile.charAt(0).toUpperCase() + profile.slice(1)}`;
+  }
+}
+
+// ── NASA-TLX ───────────────────────────────────────────────────────────────
+function openTLX()  { document.getElementById('tlxModal').classList.add('open'); }
+function closeTLX() {
+  document.getElementById('tlxModal').classList.remove('open');
+  tlxShownForCurrentOverload = true;
+}
+
+async function submitTLX() {
+  const payload = {
+    mental_demand:   parseInt(document.getElementById('tlxMental').value),
+    physical_demand: parseInt(document.getElementById('tlxPhysical').value),
+    temporal_demand: parseInt(document.getElementById('tlxTemporal').value),
+    performance:     parseInt(document.getElementById('tlxPerformance').value),
+    effort:          parseInt(document.getElementById('tlxEffort').value),
+    frustration:     parseInt(document.getElementById('tlxFrustration').value),
+  };
+  try {
+    const r = await fetch(`${API}/nasa-tlx`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (r.ok) {
+      const data = await r.json();
+      log(`📊 NASA-TLX submitted — overall score: ${data.overall_score}`, 'ok');
+    }
+  } catch(e) {
+    log('⚠️ Failed to submit NASA-TLX', 'warn');
+  }
+  closeTLX();
+}
+
+// ── Feeling label modal ────────────────────────────────────────────────────
+function pickLabel(button, label, labelText) {
+  selectedLabel = label;
+  selectedLabelText = labelText;
+  document.querySelectorAll('#labelOptions .label-opt').forEach(btn => btn.classList.remove('active'));
+  button.classList.add('active');
+  const submitBtn = document.getElementById('labelSubmitBtn');
+  submitBtn.disabled = false;
+  submitBtn.style.opacity = '1';
+  submitBtn.style.cursor = 'pointer';
+}
+
+function openLabel() {
+  if (labelModalShown) return;
+  labelModalShown = true;
+  selectedLabel = null;
+  selectedLabelText = '';
+  document.getElementById('labelSubtitle').textContent = `Overload detected · stress score ${Math.round(lastStressScore >= 0 ? lastStressScore : 0)}`;
+  document.getElementById('labelSubmitBtn').disabled = true;
+  document.getElementById('labelSubmitBtn').style.opacity = '0.4';
+  document.getElementById('labelSubmitBtn').style.cursor = 'not-allowed';
+  document.getElementById('labelModal').classList.add('open');
+}
+
+function closeLabel() {
+  document.getElementById('labelModal').classList.remove('open');
+}
+
+async function submitLabel() {
+  try {
+    const payload = {
+      label: selectedLabel ?? 0,
+      label_text: selectedLabelText || '😌 Focused / Normal',
+      stress_score_at_time: lastStressScore >= 0 ? Number(lastStressScore.toFixed(1)) : null,
+      pattern_at_time: document.getElementById('patternBadge').textContent || '',
+      timestamp: new Date().toISOString(),
+    };
+    const r = await fetch(`${API}/label`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload)
+    });
+    if (r.ok) {
+      log(`📌 Feeling label submitted: ${payload.label_text}`, 'ok');
+    } else {
+      log('⚠️ Failed to submit label', 'warn');
+    }
+  } catch (e) {
+    log('⚠️ Failed to submit label', 'warn');
+  }
+  closeLabel();
+}
+
+// ── v2 Load UI ─────────────────────────────────────────────────────────────
+function patternToLevel(pattern) {
+  if (!pattern) return 'offline';
+  const p = pattern.toLowerCase();
+  if (p.includes('focused'))  return 'focused';
+  if (p.includes('mild'))     return 'mild';
+  if (p.includes('overload')) return 'overload';
+  if (p.includes('acute'))    return 'acute';
+  return 'focused';
+}
+
+function updateLoadUI(pred) {
+  const stressScore   = pred.stress_score  ?? (pred.cognitive_load === 1 ? 65 : 20);
+  const pattern       = pred.pattern       ?? (pred.cognitive_load === 1 ? 'Cognitive overload' : 'Focused flow');
+  const cognitiveLoad = pred.cognitive_load ?? 0;
+
+  const hero       = document.getElementById('loadHero');
   const mainStatus = document.getElementById('mainStatus');
-  const fill = document.getElementById('confidenceFill');
-  const confLabel = document.getElementById('confidenceLabel');
+  const stressNum  = document.getElementById('stressNumber');
+  const badge      = document.getElementById('patternBadge');
+  const bar        = document.getElementById('stressBarFill');
+  const subText    = document.getElementById('loadSubText');
   const gaugeScore = document.getElementById('gaugeScore');
 
-  hero.className = 'load-hero ' + (load === 1 ? 'overload' : 'normal');
+  const level = patternToLevel(pattern);
+  hero.dataset.level = level;
+  hero.className = 'load-hero ' + level;
 
-  if (load === 1) {
-    statusText.textContent = 'OVERLOADED';
-    subText.textContent = 'Cognitive overload detected — agents standing by for your approval.';
+  stressNum.textContent  = Math.round(stressScore);
+  badge.textContent      = pattern;
+  bar.style.width        = Math.round(stressScore) + '%';
+  gaugeScore.textContent = Math.round(stressScore);
+
+  // Header status pill
+  if (cognitiveLoad === 1) {
     mainStatus.className = 'status-pill overload';
-    mainStatus.innerHTML = '<div class="dot"></div><span>OVERLOAD</span>';
-    gaugeScore.textContent = '1';
-    log('🚨 Cognitive overload detected', 'err');
+    mainStatus.innerHTML = '<div class="dot"></div><span>' + pattern.toUpperCase() + '</span>';
+    subText.textContent  = 'Elevated stress detected — agents standing by for your approval.';
   } else {
-    statusText.textContent = 'NORMAL';
-    subText.textContent = 'Cognitive load is within normal range. You\'re in the zone.';
     mainStatus.className = 'status-pill normal';
-    mainStatus.innerHTML = '<div class="dot"></div><span>NORMAL</span>';
-    gaugeScore.textContent = '0';
+    mainStatus.innerHTML = '<div class="dot"></div><span>' + pattern.toUpperCase() + '</span>';
+    subText.textContent  = 'Cognitive load within normal range. You\'re in the zone.';
   }
 
-  const pct = Math.round((confidence || 0) * 100);
-  fill.style.width = pct + '%';
-  confLabel.textContent = `Confidence: ${pct}%`;
+  // TLX popup: transition into overload (stress_score > 50)
+  const wasOverloaded = lastStressScore > 50;
+  const nowOverloaded = stressScore > 50;
+  if (nowOverloaded && !wasOverloaded && !tlxShownForCurrentOverload) {
+    tlxShownForCurrentOverload = true;
+    log(`🚨 ${pattern} — stress score ${Math.round(stressScore)}/100`, 'err');
+    setTimeout(openTLX, 2000);
+  } else if (!nowOverloaded && wasOverloaded) {
+    tlxShownForCurrentOverload = false;
+    log(`✅ Stress reduced to ${Math.round(stressScore)}/100 — ${pattern}`, 'ok');
+  }
+
+  lastStressScore = stressScore;
 }
 
-function updateSignals(data) {
-  document.getElementById('sigKeystrokes').textContent = data.keystrokes ?? '—';
-  document.getElementById('sigScroll').textContent = data.scroll_speed != null ? data.scroll_speed.toFixed(1) : '—';
-  document.getElementById('sigIdle').textContent = data.mouse_idle_time ?? '—';
-  document.getElementById('sigTabs').textContent = data.tab_switches ?? '—';
+// ── Signals grid — all 17 signals ──────────────────────────────────────────
+function updateSignals(latest, pred) {
+  const fmt  = (v, d = 1) => v != null ? Number(v).toFixed(d) : '—';
+  const int  = (v)        => v != null ? Math.round(Number(v)) : '—';
+
+  // Original 5
+  document.getElementById('sigKeystrokes').textContent  = int(latest.keystrokes);
+  document.getElementById('sigScroll').textContent      = fmt(latest.scroll_speed);
+  document.getElementById('sigIdle').textContent        = int(latest.mouse_idle_time);
+  document.getElementById('sigTabSwitches').textContent = int(latest.tab_switches);
+  document.getElementById('sigTabActive').textContent   = latest.tab_active != null
+    ? (latest.tab_active ? '● Active' : '○ Hidden') : '—';
+
+  // New 12
+  document.getElementById('sigTabRate').textContent       = fmt(latest.tab_switch_rate,    1);
+  document.getElementById('sigScrollEntropy').textContent = fmt(latest.scroll_entropy,      1);
+  document.getElementById('sigIdleRatio').textContent     = fmt(latest.idle_ratio,          1);
+  document.getElementById('sigDwell').textContent         = fmt(latest.dwell_time_mean,     1);
+  document.getElementById('sigDwellVar').textContent      = fmt(latest.dwell_variance,      1);
+  document.getElementById('sigBackNav').textContent       = fmt(latest.back_nav_rate,       1);
+  document.getElementById('sigClickBurst').textContent    = int(latest.click_burst_count);
+  document.getElementById('sigCopyPaste').textContent     = fmt(latest.copy_paste_rate,     1);
+  document.getElementById('sigDomainType').textContent    = latest.domain_type              ?? '—';
+  document.getElementById('sigHour').textContent          = int(latest.hour_of_day);
+  document.getElementById('sigSession').textContent       = fmt(latest.session_length_min,  1);
+  document.getElementById('sigDomainDiv').textContent     = int(latest.domain_diversity);
+
+  // Color-code tab active
+  const tabEl = document.getElementById('sigTabActive');
+  tabEl.style.color = latest.tab_active ? 'var(--normal)' : 'var(--muted)';
 }
 
-function updateHITL(state) {
-  const el = document.getElementById('hitlStatus');
-  const desc = document.getElementById('hitlDesc');
-  const allow = document.getElementById('btnAllow');
+// ── HITL ───────────────────────────────────────────────────────────────────
+function updateHITL(state, stressScore) {
+  const el     = document.getElementById('hitlStatus');
+  const desc   = document.getElementById('hitlDesc');
+  const allow  = document.getElementById('btnAllow');
   const dismiss = document.getElementById('btnDismiss');
 
   if (state === lastHITLState) return;
   lastHITLState = state;
 
+  // Only show buttons when stress_score > 50
+  const highStress = (stressScore ?? 0) > 50;
+
   if (state === 'PENDING') {
-    el.className = 'hitl-status pending';
+    el.className  = 'hitl-status pending';
     el.textContent = '⚠ PENDING — Action Required';
-    desc.textContent = 'Overload detected. Allow FlowMind agents to triage your emails and Slack?';
-    allow.disabled = false;
-    dismiss.disabled = false;
+    desc.textContent = 'Stress detected. Allow FlowMind agents to triage your emails and Slack?';
+    allow.disabled  = !highStress;
+    dismiss.disabled = !highStress;
     log('⏳ HITL approval requested', 'warn');
   } else if (state === 'HITL_APPROVED') {
-    el.className = 'hitl-status approved';
+    el.className  = 'hitl-status approved';
     el.textContent = '✓ APPROVED — Agents Active';
     desc.textContent = 'Agents are triaging your inbox and Slack messages.';
-    allow.disabled = true;
+    allow.disabled   = true;
     dismiss.disabled = true;
     log('✅ HITL approved — agents triggered', 'ok');
+    setTimeout(openLabel, 5000);
     fetchAgentResults();
   } else if (state === 'HITL_DISMISSED') {
-    el.className = 'hitl-status dismissed';
+    el.className  = 'hitl-status dismissed';
     el.textContent = '✕ DISMISSED';
     desc.textContent = 'Intervention dismissed. FlowMind will continue monitoring.';
-    allow.disabled = true;
+    allow.disabled   = true;
     dismiss.disabled = true;
     log('❌ HITL dismissed', 'err');
   } else {
-    el.className = 'hitl-status idle';
+    labelModalShown = false;
+    closeLabel();
+    el.className  = 'hitl-status idle';
     el.textContent = 'IDLE — No Action Needed';
     desc.textContent = 'FlowMind will ask your permission before acting on detected overload.';
-    allow.disabled = true;
+    allow.disabled   = true;
     dismiss.disabled = true;
   }
 }
@@ -798,20 +1381,25 @@ async function sendHITL(type) {
       body: JSON.stringify({ type, timestamp: new Date().toISOString(), userResponse: type === 'HITL_APPROVED' ? 'approved' : 'dismissed' })
     });
     log(`HITL response sent: ${type}`, type === 'HITL_APPROVED' ? 'ok' : 'err');
-    document.getElementById('btnAllow').disabled = true;
+    document.getElementById('btnAllow').disabled  = true;
     document.getElementById('btnDismiss').disabled = true;
+    if (type === 'HITL_APPROVED') {
+      log('Auto-fetching results every 3 seconds...', 'ok');
+      let n = 0;
+      const iv = setInterval(() => { fetchAgentResults(); if (++n >= 10) clearInterval(iv); }, 3000);
+    }
   } catch(e) {
     log('Failed to send HITL response', 'err');
   }
 }
 
+// ── Email / Slack panels ───────────────────────────────────────────────────
 function renderEmails(emailList) {
   const panel = document.getElementById('emailPanel');
   const badge = document.getElementById('emailBadge');
   if (!emailList || emailList.length === 0) {
     panel.innerHTML = '<div class="empty">No emails triaged yet.<br>Trigger overload to fetch.</div>';
-    badge.textContent = '0';
-    return;
+    badge.textContent = '0'; return;
   }
   badge.textContent = emailList.length;
   panel.innerHTML = emailList.map(e => `
@@ -819,8 +1407,7 @@ function renderEmails(emailList) {
       <div class="email-from">${e.from || e.sender || 'Unknown'}</div>
       <div class="email-subject">${e.subject || '(no subject)'}</div>
       <div class="email-preview">${e.snippet || e.preview || ''}</div>
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
 function renderSlack(messages) {
@@ -828,94 +1415,125 @@ function renderSlack(messages) {
   const badge = document.getElementById('slackBadge');
   if (!messages || messages.length === 0) {
     panel.innerHTML = '<div class="empty">No Slack messages yet.<br>Trigger overload to fetch.</div>';
-    badge.textContent = '0';
-    return;
+    badge.textContent = '0'; return;
   }
   badge.textContent = messages.length;
   panel.innerHTML = messages.map(m => `
     <div class="slack-item">
       <div class="slack-time">${m.timestamp ? new Date(m.timestamp * 1000).toLocaleTimeString() : ''}</div>
       ${m.text || m.message || ''}
-    </div>
-  `).join('');
+    </div>`).join('');
 }
 
 async function fetchAgentResults() {
-  // Try to fetch triage report if backend has it
   try {
-    const r = await fetch(`${API}/get-triage-report`);
+    const r = await fetch(`${API}/triage-report`);
     if (r.ok) {
       const data = await r.json();
-      if (data.emails) renderEmails(data.emails);
-      if (data.slack) renderSlack(data.slack);
+      if (data.emails && data.emails.length > 0) renderEmails(data.emails);
+      else document.getElementById('emailPanel').innerHTML = '<div class="empty">⏳ Fetching emails…</div>';
+      if (data.slack  && data.slack.length  > 0) renderSlack(data.slack);
+      else document.getElementById('slackPanel').innerHTML = '<div class="empty">⏳ Fetching Slack…</div>';
     }
-  } catch(e) {
-    // endpoint may not exist yet — that's ok
-  }
+  } catch(e) {}
 }
 
+// ── Main poll loop ─────────────────────────────────────────────────────────
 async function poll() {
   try {
-    // Fetch latest behavioral data
-    const dataRes = await fetch(`${API}/data?limit=1&skip=0&order=desc`);
+    const dataRes = await fetch(`${API}/data?limit=5&skip=0&order=desc`);
     if (!dataRes.ok) throw new Error('Backend unreachable');
 
     const dataJson = await dataRes.json();
-    const latest = dataJson?.data?.[0];
-    if (latest) updateSignals(latest);
+    const latest = (dataJson?.data || [])[0];
 
-    // Fetch prediction
+    let pred = null;
     if (latest) {
       const predRes = await fetch(`${API}/predict`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          keystrokes: latest.keystrokes,
-          scroll_speed: latest.scroll_speed,
-          mouse_idle_time: latest.mouse_idle_time,
-          tab_switches: latest.tab_switches,
-          tab_active: latest.tab_active,
-          timestamp: latest.timestamp
+          keystrokes:         latest.keystrokes,
+          scroll_speed:       latest.scroll_speed,
+          mouse_idle_time:    latest.mouse_idle_time,
+          tab_switches:       latest.tab_switches,
+          tab_active:         latest.tab_active,
+          tab_switch_rate:    latest.tab_switch_rate    ?? 0,
+          scroll_entropy:     latest.scroll_entropy     ?? 0,
+          idle_ratio:         latest.idle_ratio         ?? 0,
+          dwell_time_mean:    latest.dwell_time_mean    ?? 0,
+          dwell_variance:     latest.dwell_variance     ?? 0,
+          back_nav_rate:      latest.back_nav_rate      ?? 0,
+          click_burst_count:  latest.click_burst_count  ?? 0,
+          copy_paste_rate:    latest.copy_paste_rate    ?? 0,
+          domain_type:        latest.domain_type        ?? 'general',
+          hour_of_day:        latest.hour_of_day        ?? 0,
+          session_length_min: latest.session_length_min ?? 0,
+          domain_diversity:   latest.domain_diversity   ?? 0,
+          timestamp:          latest.timestamp,
         })
       });
       if (predRes.ok) {
-        const pred = await predRes.json();
-        updateLoadUI(pred.cognitive_load, pred.confidence);
+        pred = await predRes.json();
+        updateLoadUI(pred);
+        updateSignals(latest, pred);
+        if (pred.profile) updateProfileChip(pred.profile);
       }
     }
 
-    // Fetch HITL status
+    // HITL — only enable buttons when stress_score > 50
     const hitlRes = await fetch(`${API}/get-hitl-status`);
     if (hitlRes.ok) {
       const hitlData = await hitlRes.json();
-      updateHITL(hitlData.state);
+      updateHITL(hitlData.state, pred?.stress_score ?? 0);
     }
 
-    // Mark connected
+    // Triage report
+    const triageRes = await fetch(`${API}/triage-report`);
+    if (triageRes.ok) {
+      const triage = await triageRes.json();
+      renderEmails(triage.emails || []);
+      renderSlack(triage.slack  || []);
+    }
+
+    // DND (sampled)
+    if (Math.random() < 0.2) {
+      const dndRes = await fetch(`${API}/dnd`);
+      if (dndRes.ok) {
+        const dnd = await dndRes.json();
+        if (dnd.enabled !== lastDND) {
+          lastDND = dnd.enabled;
+          updateDNDIndicator(dnd.enabled);
+          log(dnd.enabled ? '🔕 DND mode is active' : '🔔 DND mode deactivated', dnd.enabled ? 'warn' : 'ok');
+        }
+      }
+    }
+
     if (!connected) {
       connected = true;
       log('✅ Connected to FlowMind backend', 'ok');
     }
 
-    document.getElementById('lastUpdate').textContent = `Last updated: ${new Date().toLocaleTimeString()}`;
+    document.getElementById('lastUpdate').textContent  = `Last updated: ${new Date().toLocaleTimeString()}`;
     document.getElementById('refreshInfo').textContent = `↺ ${new Date().toLocaleTimeString()}`;
 
   } catch(e) {
     connected = false;
     const hero = document.getElementById('loadHero');
-    hero.className = 'load-hero offline';
-    document.getElementById('loadStatusText').textContent = 'OFFLINE';
-    document.getElementById('loadSubText').textContent = 'Cannot reach backend on port 8000. Start uvicorn first.';
-    document.getElementById('mainStatus').className = 'status-pill offline';
-    document.getElementById('mainStatus').innerHTML = '<div class="dot"></div><span>Offline</span>';
-    document.getElementById('gaugeScore').textContent = '—';
+    hero.className   = 'load-hero offline';
+    hero.dataset.level = 'offline';
+    document.getElementById('stressNumber').textContent = '—';
+    document.getElementById('patternBadge').textContent = 'Offline';
+    document.getElementById('loadSubText').textContent  = 'Cannot reach backend on port 8001. Start uvicorn first.';
+    document.getElementById('mainStatus').className    = 'status-pill offline';
+    document.getElementById('mainStatus').innerHTML    = '<div class="dot"></div><span>Offline</span>';
+    document.getElementById('gaugeScore').textContent  = '—';
   }
 }
 
-// Poll every 1 second for real-time data (reduced from 5s for lower latency)
 poll();
 setInterval(poll, 1000);
-log('Dashboard started — polling every 1s');
+log('Dashboard v2 started — polling every 1s');
 </script>
 </body>
 </html>

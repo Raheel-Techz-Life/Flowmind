@@ -138,7 +138,7 @@ Data Flow Path:
 2. 📤 EXTENSION BACKGROUND (background.js)
    └─ Receives: mouseIdleTime from content.js
    └─ Converts: mouseIdleTime → mouse_idle_time (snake_case)
-   └─ Sends: POST to http://127.0.0.1:8000/track
+   └─ Sends: POST to http://127.0.0.1:8001/track
    
 3. 🖥️ BACKEND (main.py /track endpoint)
    └─ Receives: mouse_idle_time from extension

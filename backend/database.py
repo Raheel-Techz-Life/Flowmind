@@ -1,7 +1,6 @@
 # Database models and configuration
 from sqlalchemy import create_engine, Column, Integer, Float, String, Boolean, DateTime
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+from sqlalchemy.orm import sessionmaker, declarative_base
 from datetime import datetime
 from pathlib import Path
 
@@ -28,6 +27,25 @@ class ActivityLog(Base):
     tab_active = Column(Boolean, default=True)
     timestamp = Column(String, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    # Event mode fields
+    session_type = Column(String, default="normal", nullable=True)
+    participant_id = Column(String, nullable=True, index=True)
+    # v2 signals
+    tab_switch_rate = Column(Float, default=0.0, nullable=True)
+    scroll_entropy = Column(Float, default=0.0, nullable=True)
+    idle_ratio = Column(Float, default=0.0, nullable=True)
+    dwell_time_mean = Column(Float, default=0.0, nullable=True)
+    dwell_variance = Column(Float, default=0.0, nullable=True)
+    back_nav_rate = Column(Float, default=0.0, nullable=True)
+    click_burst_count = Column(Integer, default=0, nullable=True)
+    copy_paste_rate = Column(Float, default=0.0, nullable=True)
+    domain_type = Column(String, default="general", nullable=True)
+    hour_of_day = Column(Integer, default=0, nullable=True)
+    session_length_min = Column(Float, default=0.0, nullable=True)
+    domain_diversity = Column(Integer, default=0, nullable=True)
+    # v3 — computed after insert
+    stress_score = Column(Float, nullable=True, default=None)
+    pattern = Column(String, nullable=True, default=None)
 
 
 class HITLLog(Base):
@@ -38,6 +56,33 @@ class HITLLog(Base):
     type = Column(String, index=True)  # e.g., "PENDING", "IDLE", "APPROVED", etc.
     timestamp = Column(String, index=True)
     user_response = Column(String, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class ConsentLog(Base):
+    """Database model for participant consent tracking"""
+    __tablename__ = "consent_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    participant_id = Column(String, index=True)
+    timestamp = Column(String, index=True)
+    event_name = Column(String)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+
+
+class NASATLXLog(Base):
+    """NASA Task Load Index survey responses"""
+    __tablename__ = "nasa_tlx_logs"
+
+    id = Column(Integer, primary_key=True, index=True)
+    mental_demand = Column(Integer)    # 1-20 scale
+    physical_demand = Column(Integer)  # 1-20 scale
+    temporal_demand = Column(Integer)  # 1-20 scale
+    performance = Column(Integer)      # 1-20 scale (lower = better)
+    effort = Column(Integer)           # 1-20 scale
+    frustration = Column(Integer)      # 1-20 scale
+    overall_score = Column(Float)      # average of all six dimensions
+    participant_id = Column(String, nullable=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
 
 

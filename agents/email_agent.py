@@ -16,8 +16,10 @@ from googleapiclient.errors import HttpError
 
 # Gmail API scope
 SCOPES = ['https://www.googleapis.com/auth/gmail.readonly']
-CREDENTIALS_FILE = 'credentials.json'
-TOKEN_FILE = 'token.json'
+# Use script-relative paths so the agent works regardless of the working directory
+_AGENT_DIR = os.path.dirname(os.path.abspath(__file__))
+CREDENTIALS_FILE = os.path.join(_AGENT_DIR, 'credentials.json')
+TOKEN_FILE = os.path.join(_AGENT_DIR, 'token.json')
 
 
 def get_gmail_service():
@@ -97,7 +99,7 @@ def get_email_headers(message, service):
 
 
 def fetch_unread_emails():
-    """Fetch 10 most recent unread emails"""
+    """Fetch 10 most recent unread emails and return as list"""
     try:
         service = get_gmail_service()
         print("\nConnected to Gmail API\n")
@@ -113,11 +115,12 @@ def fetch_unread_emails():
         
         if not messages:
             print("No unread emails found.\n")
-            return
+            return []
         
         print(f"Found {len(messages)} unread email(s):\n")
         print("="*70)
         
+        email_list = []
         for i, message in enumerate(messages, 1):
             msg_id = message['id']
             
@@ -142,19 +145,30 @@ def fetch_unread_emails():
             # Get snippet
             snippet = msg.get('snippet', 'No preview available')
             
+            # Add to list
+            email_list.append({
+                'subject': subject,
+                'from': sender,
+                'preview': snippet
+            })
+            
             # Print email info
             print(f"\n{i}. Subject: {subject}")
             print(f"   From: {sender}")
             print(f"   Preview: {snippet}\n")
         
         print("="*70 + "\n")
+        return email_list
     
     except HttpError as error:
         print(f"Gmail API error: {error}")
+        return []
     except FileNotFoundError as e:
         print(f"Setup required: {e}")
+        return []
     except Exception as e:
         print(f"Error: {e}")
+        return []
 
 
 if __name__ == "__main__":

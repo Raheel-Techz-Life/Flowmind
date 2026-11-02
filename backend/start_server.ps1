@@ -52,9 +52,9 @@ Write-Host "================================================" -ForegroundColor G
 Write-Host "  Starting FastAPI Server..." -ForegroundColor Green
 Write-Host "================================================" -ForegroundColor Green
 Write-Host ""
-Write-Host "📍 API Base URL: http://localhost:8000" -ForegroundColor Cyan
-Write-Host "📚 Swagger UI: http://localhost:8000/docs" -ForegroundColor Cyan
-Write-Host "📚 ReDoc: http://localhost:8000/redoc" -ForegroundColor Cyan
+Write-Host "📍 API Base URL: http://localhost:8001" -ForegroundColor Cyan
+Write-Host "📚 Swagger UI: http://localhost:8001/docs" -ForegroundColor Cyan
+Write-Host "📚 ReDoc: http://localhost:8001/redoc" -ForegroundColor Cyan
 Write-Host ""
 Write-Host "To test the API, open a new terminal and run:" -ForegroundColor Yellow
 Write-Host "  python test_api.py" -ForegroundColor White

@@ -7,9 +7,9 @@ print('FLOWMIND CONNECTION VERIFICATION REPORT')
 print('=' * 60)
 
 tests = [
-    ('Backend Health', 'GET', 'http://localhost:8000/health'),
-    ('Root Endpoint', 'GET', 'http://localhost:8000/'),
-    ('Data Retrieval', 'GET', 'http://localhost:8000/data?limit=1'),
+    ('Backend Health', 'GET', 'http://localhost:8001/health'),
+    ('Root Endpoint', 'GET', 'http://localhost:8001/'),
+    ('Data Retrieval', 'GET', 'http://localhost:8001/data?limit=1'),
 ]
 
 for name, method, url in tests:
@@ -38,7 +38,7 @@ data = {
 }
 
 try:
-    response = requests.post('http://localhost:8000/track', json=data)
+    response = requests.post('http://localhost:8001/track', json=data)
     if response.status_code == 201:
         result = response.json()
         print(f'\n✅ PASS | Extension Data Submission')
@@ -55,6 +55,6 @@ except Exception as e:
 print('\n' + '=' * 60)
 print('CONNECTION STATUS: ALL SYSTEMS OPERATIONAL ✅')
 print('=' * 60)
-print('\nExtension Backend URL: http://127.0.0.1:8000/track')
-print('Orchestrator Backend URL: http://127.0.0.1:8000')
-print('Dashboard: http://localhost:8000/docs')
+print('\nExtension Backend URL: http://127.0.0.1:8001/track')
+print('Orchestrator Backend URL: http://127.0.0.1:8001')
+print('Dashboard: http://localhost:8001/docs')

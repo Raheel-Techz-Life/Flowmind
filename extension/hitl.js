@@ -1,168 +1,125 @@
-// HITL (Human-In-The-Loop) Handler
-// Handles cognitive overload notifications and user approval workflow
+// HITL (Human-In-The-Loop) Handler - FIXED VERSION
+// Polls backend every 3 seconds for PENDING state, shows notification once
 
-// Use a simple variable in the service worker scope
 let notificationShown = false;
+let lastNotificationId = null;
 
-// Listen for OVERLOAD_DETECTED messages from the orchestrator
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
-  if (request.type === 'OVERLOAD_DETECTED') {
-    console.log('[HITL] Cognitive overload detected, showing notification...');
-    showOverloadNotification();
-    sendResponse({ status: 'notification_queued' });
-  }
-});
 
-/**
- * Show a Chrome notification with Allow/Dismiss buttons
- */
-function showOverloadNotification() {
-  const notificationId = 'flowmind_overload_' + Date.now();
-  
-  chrome.notifications.create(notificationId, {
-    type: 'list',
-    iconUrl: 'data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128"><circle cx="64" cy="64" r="60" fill="%23FF6B6B"/><text x="64" y="80" font-size="48" font-weight="bold" text-anchor="middle" fill="white">⚠</text></svg>',
-    title: 'FlowMind - Cognitive Overload Detected',
-    message: 'Your activity indicates cognitive overload. Allow agents to triage your emails and Slack?',
-    items: [
-      { title: 'Status', message: 'Your assistance is requested.' }
-    ],
-    buttons: [
-      { title: 'Allow' },
-      { title: 'Dismiss' }
-    ],
-    requireInteraction: true,
-    priority: 2
-  }, (id) => {
-    if (chrome.runtime.lastError) {
-      console.error('[HITL] Failed to create notification:', chrome.runtime.lastError);
-    } else {
-      console.log('[HITL] Notification created with ID:', id);
-      // Store notification ID for tracking
-      chrome.storage.local.set({ lastNotificationId: notificationId });
-    }
-  });
-}
 
-/**
- * Handle notification button clicks
- */
+// Handle button clicks on ALL flowmind notifications
 chrome.notifications.onButtonClicked.addListener((notificationId, buttonIndex) => {
-  // Only handle original overload notifications
-  if (notificationId.startsWith('flowmind_overload_')) {
-    console.log('[HITL] Button clicked - Notification:', notificationId, 'Button:', buttonIndex);
-    
-    let messageType = '';
-    if (buttonIndex === 0) {
-      // Allow button
-      messageType = 'HITL_APPROVED';
-      console.log('[HITL] User approved intervention - sending HITL_APPROVED');
-    } else if (buttonIndex === 1) {
-      // Dismiss button
-      messageType = 'HITL_DISMISSED';
-      console.log('[HITL] User dismissed intervention - sending HITL_DISMISSED');
-    }
-    
-    if (messageType) {
-      // Send response back to the orchestrator/backend
-      sendHITLResponse(messageType);
-    }
-    
-    // Close notification
-    chrome.notifications.clear(notificationId);
-  }
+  if (!notificationId.startsWith('flowmind')) return;
+
+  const responseType = buttonIndex === 0 ? 'HITL_APPROVED' : 'HITL_DISMISSED';
+  console.log(`[HITL] Button ${buttonIndex} clicked → ${responseType}`);
+
+  chrome.notifications.clear(notificationId);
+  notificationShown = false;
+  lastNotificationId = null;
+
+  sendHITLResponse(responseType);
 });
 
-/**
- * Handle notification closed
- */
+// Handle notification closed by user (X button)
 chrome.notifications.onClosed.addListener((notificationId, byUser) => {
+  if (!notificationId.startsWith('flowmind')) return;
   if (byUser) {
-    console.log('[HITL] Notification dismissed by user:', notificationId);
+    console.log('[HITL] Notification closed by user → DISMISSED');
+    notificationShown = false;
+    lastNotificationId = null;
     sendHITLResponse('HITL_DISMISSED');
   }
 });
 
+function showNotification() {
+  if (notificationShown) return;
 
-/**
- * Send HITL response back to the backend
- * @param {string} responseType - HITL_APPROVED or HITL_DISMISSED
- */
+  const notificationId = 'flowmind_' + Date.now();
+  lastNotificationId = notificationId;
+
+  chrome.notifications.create(notificationId, {
+    type: 'basic',
+    iconUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
+    title: '🧠 FlowMind: Cognitive Overload',
+    message: 'High load detected. Allow agents to triage your emails and Slack?',
+    buttons: [{ title: '✓ Allow' }, { title: '✕ Dismiss' }],
+    priority: 2,
+    requireInteraction: true
+  }, (id) => {
+    if (chrome.runtime.lastError) {
+      console.error('[HITL] Notification failed:', chrome.runtime.lastError.message);
+      notificationShown = false;
+    } else {
+      notificationShown = true;
+      console.log('[HITL] Notification shown:', id);
+    }
+  });
+}
+
 function sendHITLResponse(responseType) {
-  const backendUrl = 'http://127.0.0.1:8001/hitl-response';
   const payload = {
     type: responseType,
     timestamp: new Date().toISOString(),
     userResponse: responseType === 'HITL_APPROVED' ? 'approved' : 'dismissed'
   };
-  
-  fetch(backendUrl, {
+
+  console.log('[HITL] Sending to backend:', responseType);
+
+  fetch('http://127.0.0.1:8001/hitl-response', {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(payload)
   })
-  .then(response => {
-    if (response.ok) {
-      console.log(`[HITL] ${responseType} sent to backend successfully`);
-      return response.json();
-    }
-    throw new Error(`Backend error: ${response.status}`);
+  .then(r => {
+    console.log(`[HITL] Backend responded: ${r.status}`);
+    return r.json();
   })
-  .then(result => {
-    console.log(`[HITL] Backend response:`, result);
-  })
-  .catch(error => {
-    console.warn(`[HITL] Failed to send response to backend:`, error.message);
-  });
+  .then(data => console.log('[HITL] Backend response:', data))
+  .catch(err => console.warn('[HITL] Send failed:', err.message));
 }
 
-/**
- * Poll the backend every 2 seconds to check for HITL requests
- */
-async function checkHitlStatus() {
+async function pollHITLStatus() {
   try {
     const response = await fetch('http://127.0.0.1:8001/get-hitl-status');
-    const data = await response.json();
+    if (!response.ok) return;
 
-    // Check if backend state is PENDING
-    if (data.state === "PENDING" && !notificationShown) {
-      showHitlNotification();
-      notificationShown = true;
-    } else if (data.state !== "PENDING") {
+    const data = await response.json();
+    const state = data.state;
+
+    if (state === 'PENDING' && !notificationShown) {
+      console.log('[HITL] State PENDING → checking DND before notification');
+      checkDNDAndNotify();
+    } else if (state !== 'PENDING' && notificationShown) {
+      // State resolved — clear any lingering notification
+      if (lastNotificationId) {
+        chrome.notifications.clear(lastNotificationId);
+      }
       notificationShown = false;
+      lastNotificationId = null;
     }
   } catch (err) {
-    // This error will trigger if the backend is down
-    console.error("[HITL] Poll Error:", err.message);
+    // Backend offline — silent fail
   }
 }
 
-/**
- * Show a proactive HITL notification (called by polling)
- */
-function showHitlNotification() {
-  chrome.notifications.create('flowmind-hitl', {
-    type: 'basic',
-    // Using a clear data URI placeholder so it doesn't try to "download" anything
-    iconUrl: 'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8/5+hHgAHggJ/PchI7wAAAABJRU5ErkJggg==',
-    title: '🧠 FlowMind: Overload Detected',
-    message: 'High cognitive load detected. Allow agents to triage your inbox?',
-    buttons: [{ title: 'Allow' }, { title: 'Dismiss' }],
-    priority: 2,
-    requireInteraction: true
-  });
+async function checkDNDAndNotify() {
+  try {
+    const r = await fetch('http://127.0.0.1:8001/dnd');
+    if (r.ok) {
+      const dnd = await r.json();
+      if (dnd.enabled) {
+        console.log('[HITL] DND mode active — suppressing notification until', dnd.until || 'manually disabled');
+        return;
+      }
+    }
+  } catch (err) {
+    // Backend DND check failed — show notification anyway (fail-open)
+    console.warn('[HITL] DND check failed, proceeding with notification:', err.message);
+  }
+  showNotification();
 }
 
-// Reset on load — clear any stale PENDING state
-fetch('http://127.0.0.1:8001/hitl-response', {
-  method: 'POST',
-  headers: { 'Content-Type': 'application/json' },
-  body: JSON.stringify({ type: 'HITL_DISMISSED', timestamp: new Date().toISOString(), userResponse: 'reset' })
-}).catch(() => {});
+// Poll every 3 seconds for responsive HITL
+setInterval(pollHITLStatus, 3000);
 
-// Start polling for HITL status from backend
-setInterval(checkHitlStatus, 10000);
-
-console.log('[HITL] Human-In-The-Loop handler initialized (polling enabled)');
+console.log('[HITL] Handler initialized — polling every 3s');

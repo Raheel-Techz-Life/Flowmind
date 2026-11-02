@@ -6,7 +6,7 @@ load_dotenv()
 
 # Server Configuration
 SERVER_HOST = os.getenv("SERVER_HOST", "0.0.0.0")
-SERVER_PORT = int(os.getenv("SERVER_PORT", 8000))
+SERVER_PORT = int(os.getenv("SERVER_PORT", 8001))
 DEBUG = os.getenv("DEBUG", "True").lower() == "true"
 
 # Database Configuration
