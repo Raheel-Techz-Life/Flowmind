@@ -74,3 +74,6 @@ Thumbs.db
 *.swo
 .idea/
 .vscode/
+
+# === CLAUDE ===
+.claude/
